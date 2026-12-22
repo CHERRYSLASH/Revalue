@@ -87,6 +87,7 @@ Styles carry no color, so they inherit it. For another color: `AppText.caption.c
 | `BusyState` | Mixin that turns buttons off while the server works, and shows why if it refuses. |
 | Chat | The user's messages take the item's tint, the other person's are `surface`. The item stays pinned on top. In `features/chat/`. |
 | `askToChoose` | A list that slides up, for picking one thing. |
+| Code boxes | Six boxes with one invisible text field on top, so pasting works. In `verify_screen.dart`. |
 | Choice chips | Pick one, as in the sell form. The chosen one is white. Tapping it again clears it. |
 | `AppTextField` | Always a visible label and a hint. Icons only on log in and sign up. |
 | `showAppMessage` | Pass the `error` or `success` color as `status` to add a dot. |

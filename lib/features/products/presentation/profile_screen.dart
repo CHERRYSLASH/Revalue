@@ -21,7 +21,8 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
-    final (name, userId) = auth is AuthAuthenticated ? (auth.name, auth.userId) : ('', null);
+    final (name, userId, isStudent) =
+        auth is AuthAuthenticated ? (auth.name, auth.userId, auth.isStudent) : ('', null, false);
     final products = context.watch<ProductBloc>().state;
 
     return SafeArea(
@@ -39,7 +40,30 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       InitialAvatar(name, size: 92),
                       const SizedBox(width: 18),
-                      Expanded(child: Text(name, style: AppText.title)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(name, style: AppText.title),
+                            if (isStudent)
+                              Row(
+                                spacing: 6,
+                                children: [
+                                  const Icon(Icons.check, size: 18, color: AppColors.success),
+                                  Expanded(
+                                    child: Text(
+                                      'Student email confirmed',
+                                      style: AppText.label.copyWith(
+                                        color: AppColors.success,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),

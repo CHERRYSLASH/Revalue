@@ -32,8 +32,14 @@ Future<void> _withServer(
     await body();
   }, () => MockClient((request) async {
         if (request.method == 'GET') return http.Response('[]', 200);
-        requests.add(jsonDecode(request.body));
+        final step = request.url.path.split('/').last;
+        requests.add({'step': step, ...jsonDecode(request.body)});
         await Future.delayed(const Duration(milliseconds: 500));
+        if (step == 'signup' && response.statusCode == 200) return http.Response('{"token":"pending"}', 200);
+        if (step == 'resend') return http.Response('', 204);
+        if (step == 'verify' && requests.last['code'] != '123456') {
+          return http.Response('{"detail":"That code is not right"}', 400);
+        }
         return response;
       }));
 }
@@ -41,7 +47,7 @@ Future<void> _withServer(
 final _refused = http.Response('{"detail":"Refused"}', 401);
 
 http.Response _acceptedAs(String name) {
-  final claims = base64Url.encode(utf8.encode(jsonEncode({'sub': 'ana@x.com', 'name': name})));
+  final claims = base64Url.encode(utf8.encode(jsonEncode({'sub': 'ana@x.com', 'name': name, 'uid': 1, 'student': true})));
   // Real tokens leave out the padding.
   return http.Response('{"access_token":"header.${claims.replaceAll('=', '')}.signature"}', 200);
 }
@@ -60,6 +66,12 @@ Future<void> _signUp(WidgetTester tester) async {
   await _settle(tester);
 }
 
+Future<void> _confirm(WidgetTester tester, String code) async {
+  await tester.enterText(find.byType(TextField).last, code);
+  await tester.tap(find.text('Confirm'));
+  await _settle(tester);
+}
+
 void main() {
   testWidgets('a failed login shows the error and keeps what was typed', (tester) async {
     final requests = <Map>[];
@@ -73,7 +85,7 @@ void main() {
     expect(find.text('Refused'), findsOneWidget);
     expect(find.text('ana@x.com '), findsOneWidget);
     // Sign-up trims both, so login has to as well.
-    expect(requests.single, {'email': 'ana@x.com', 'password': 'secret123'});
+    expect(requests.single, {'step': 'login', 'email': 'ana@x.com', 'password': 'secret123'});
   });
 
   testWidgets('a failed sign-up shows its error once', (tester) async {
@@ -89,12 +101,30 @@ void main() {
   });
 
   testWidgets('after sign-up the profile shows the name, and log out works', (tester) async {
-    await _withServer(tester, _acceptedAs('Zoë Ana'), [], () async {
+    final requests = <Map>[];
+    await _withServer(tester, _acceptedAs('Zoë Ana'), requests, () async {
       await _signUp(tester);
+      expect(find.text('ana@x.com').hitTestable(), findsOneWidget);
+      expect((await SharedPreferences.getInstance()).getString('jwt_token'), isNull, reason: 'not logged in yet');
+
+      await _confirm(tester, '12a34');
+      expect(find.text('Enter all 6 digits'), findsOneWidget);
+      expect(requests, hasLength(1));
+      await _confirm(tester, '654321');
+      expect(find.text('That code is not right'), findsOneWidget);
+
+      await tester.tap(find.text('Send a new code'));
+      await _settle(tester);
+      expect(requests.last, {'step': 'resend', 'token': 'pending'});
+      expect(find.text('Check your email'), findsOneWidget, reason: 'it does not open a second time');
+      await _confirm(tester, '123456');
+      expect(requests.last, {'step': 'verify', 'token': 'pending', 'code': '123456'});
+
       await tester.tap(find.byTooltip('Profile'));
       await _settle(tester);
       expect(find.text('Zoë Ana'), findsOneWidget);
       expect(find.text('Z'), findsOneWidget);
+      expect(find.text('Student email confirmed'), findsOneWidget);
 
       await tester.tap(find.text('Log out'));
       await _settle(tester);

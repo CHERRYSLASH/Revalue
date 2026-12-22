@@ -287,7 +287,8 @@ void showAppMessage(
   Color? status,
   Duration duration = const Duration(seconds: 4),
 }) {
-  ScaffoldMessenger.of(context).showSnackBar(
+  // Replaces an older message instead of waiting for it.
+  ScaffoldMessenger.of(context)..clearSnackBars()..showSnackBar(
     SnackBar(
       content: Row(
         children: [

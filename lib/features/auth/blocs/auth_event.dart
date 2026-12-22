@@ -19,4 +19,20 @@ class SignUpRequested extends AuthEvent {
 }
 
 
+/// The user typed the emailed [code]. [token] is from [AuthCodeSent].
+class CodeSubmitted extends AuthEvent {
+  final String token;
+  final String code;
+  CodeSubmitted(this.token, this.code);
+}
+
+
+/// The user wants another code.
+class CodeRequested extends AuthEvent {
+  final String token;
+  final String email;
+  CodeRequested(this.token, this.email);
+}
+
+
 class LogoutRequested extends AuthEvent {}

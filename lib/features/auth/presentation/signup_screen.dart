@@ -7,6 +7,8 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/app_widgets.dart';
+import 'verify_screen.dart';
+
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
 
@@ -58,6 +60,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
             // The first screen, in main.dart, now shows the app. It must stay, as it also handles log out.
             Navigator.of(context).popUntil((route) => route.isFirst);
           }
+          // The rest is handled by the code screen while that is open on top.
+          if (ModalRoute.isCurrentOf(context) == false) return;
+          if (state is AuthCodeSent) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => VerifyScreen(email: state.email, token: state.token)),
+            );
+          }
           if (state is AuthError) {
             showAppMessage(context, state.message, status: AppColors.error);
           }
@@ -91,8 +101,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     AppTextField(
-                      label: 'Email',
-                      hint: 'Enter your email',
+                      label: 'College email',
+                      hint: 'Enter your college email',
                       controller: _emailController,
                       icon: Icons.email_outlined,
                       keyboardType: TextInputType.emailAddress,
