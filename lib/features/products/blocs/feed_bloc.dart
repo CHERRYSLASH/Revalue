@@ -41,7 +41,7 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     });
   }
 
-  // Sample posts. The tagged items are copies of real products, so they match in the cart.
+  // Sample posts. The tagged items are copies of real products, so saving them works.
   List<FeedPost> _getMockFeed() {
     return [
       FeedPost(

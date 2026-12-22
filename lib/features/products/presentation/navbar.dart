@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
-import '../../../theme/app_widgets.dart';
+import '../blocs/product_bloc.dart';
+import '../blocs/product_event.dart';
 import 'feed_screen.dart';
 import 'product_screen.dart';
 import 'profile_screen.dart';
+import 'sell_screen.dart';
 
 class MainNavigationShell extends StatefulWidget {
   const MainNavigationShell({super.key});
@@ -14,18 +17,22 @@ class MainNavigationShell extends StatefulWidget {
   static void showRack(BuildContext context) =>
       context.findAncestorStateOfType<_MainNavigationShellState>()?._select(_rackIndex);
 
+  /// Opens the form for selling an item. [context] must be inside the shell.
+  static void sell(BuildContext context) =>
+      context.findAncestorStateOfType<_MainNavigationShellState>()?._select(_sellIndex);
+
   static const _rackIndex = 1;
+  static const _sellIndex = 2;
+  static const _profileIndex = 3;
 
   @override
   State<MainNavigationShell> createState() => _MainNavigationShellState();
 }
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
-  static const _sellIndex = 2;
-
   int _currentIndex = 0;
 
-  // One screen per destination in the bar below. Sell has none yet.
+  // One screen per destination in the bar below. Sell opens on top instead.
   static const _screens = [
     FeedScreen(),
     ProductScreen(),
@@ -42,12 +49,20 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     (Icons.tune, 'Settings'),
   ];
 
-  void _select(int index) {
-    if (index == _sellIndex) {
-      showAppMessage(context, 'Selling is coming soon');
-    } else {
-      setState(() => _currentIndex = index);
+  Future<void> _select(int index) async {
+    if (index == MainNavigationShell._sellIndex) {
+      final listed = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => const SellScreen()),
+      );
+      if (listed != true || !mounted) return;
+      // The seller's new item is there.
+      index = MainNavigationShell._profileIndex;
+    } else if (index == MainNavigationShell._rackIndex) {
+      // Other students may have listed or removed something.
+      context.read<ProductBloc>().add(LoadProducts());
     }
+    setState(() => _currentIndex = index);
   }
 
   @override

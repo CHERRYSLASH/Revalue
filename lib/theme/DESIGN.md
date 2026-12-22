@@ -4,7 +4,7 @@ Revalue sells second-hand clothes to students. It should feel dark, futuristic a
 
 One idea carries the look: **color comes only from the clothes.** Screens are plain near-black, controls are grey and white, and each item card takes its tint from its own photo. Do not add an accent color, or a photo behind a whole screen.
 
-The approved mockups: https://claude.ai/artifact/3sNSxW93NynPhHxRdUSDEi ("Chosen design" page, private to the owner).
+The approved mockups: https://claude.ai/artifact/3sNSxW93NynPhHxRdUSDEi ("Chosen design" and "Marketplace" pages, private to the owner).
 
 The Dart files in this folder hold the real values; if this page disagrees with them, the code is right.
 
@@ -24,15 +24,15 @@ The app is always dark, whatever the phone's setting.
 | Token | Value | Use for |
 |---|---|---|
 | `background` | `#07090B` | Every screen |
-| `surface` | `#161B20` | Inputs, bottom bar, toggle, cart summary, cards until their photo loads |
-| `surfaceHigh` | `#2A3138` | Messages |
+| `surface` | `#161B20` | Inputs, chips, bottom bar, toggle, dialogs, cards until their photo loads |
+| `surfaceHigh` | `#2A3138` | Messages, the seller's initial |
 | `selected` | `#454A4E` | Selected tab, selected side of the toggle |
 | `textPrimary` | white | Text and icons |
 | `textSecondary` | `#D5DDE3` | Supporting text, hints, inactive icons |
 | `primary` / `onPrimary` | white / `#07090B` | The main button |
 | `outline` | `#7A858E` | Placeholder icons only |
 | `error` | `#FF9A8F` | Errors, log out |
-| `success` | `#8BE0B4` | Item added, order placed, savings |
+| `success` | `#8BE0B4` | The dot in good news, such as "Item listed" |
 
 **Tints:** wrap a card in `PhotoTint`. It finds the photo's main color and darkens it until `textSecondary` reaches 4.5:1 on it. Photos with little color, such as a white shirt on a white wall, give a grey card.
 
@@ -44,8 +44,8 @@ The app is always dark, whatever the phone's setting.
 
 | Token | Size, weight | Use for |
 |---|---|---|
-| `display` | 32, 400 | Logo, form headings, profile name, cart total |
-| `title` | 28, 400 | Screen titles |
+| `display` | 32, 400 | Logo, form headings |
+| `title` | 28, 400 | Screen titles, profile name; the item page uses it for the name and price |
 | `heading` | 18, 500 | Section headings, large item names, prices |
 | `body` | 16, 400 | Reading text, inputs, buttons, messages |
 | `label` | 14, 500 | Item names, tabs, field labels |
@@ -59,7 +59,7 @@ Styles carry no color, so they inherit it. For another color: `AppText.caption.c
 |---|---|---|---|---|---|---|---|
 | px | 4 | 8 | 12 | 16 | 24 | 32 | 48 |
 
-- **Side padding:** `xl` for forms and the feed, `md` for the rack and cart.
+- **Side padding:** `xl` for forms and the feed, `md` for the rack, saved items and profile.
 - **Corners (`AppRadius`):** `thumbnail` 14, `control` 18 for buttons, inputs and messages, `card` 24, `large` 32. The bottom bar and toggle are fully round.
 - **Main buttons are 58 high.** Anything tappable is at least 48, except bottom bar icons on phones narrower than about 360.
 - No shadows and no outlines, except the white outline on a focused input.
@@ -68,16 +68,19 @@ Styles carry no color, so they inherit it. For another color: `AppText.caption.c
 
 | Component | Rule |
 |---|---|
-| `ItemCard` | An item on the rack. `large` fills the width and adds the seller and original price. Tapping adds it to the cart. In `features/products/presentation/`. |
-| `ItemRow` | An item under an outfit in the feed. Tapping adds it to the cart. |
+| `ItemCard` | An item on the rack. `large` fills the width and adds the seller and original price. Tapping opens the item's page. In `features/products/presentation/`. |
+| `ItemCardRow` | Small cards side by side: three on the rack, two on the profile. Use large cards when `ItemCardRow.fits` is false. |
+| `ItemRow` | An item under an outfit in the feed. Tapping opens the item's page. |
 | Rack | One large card, then a row of three small ones, repeated. Only large cards with large text or on very small phones. |
 | `ItemPhoto` | Every item or outfit photo. Shows a hanger while loading or when missing. |
 | `FadeOut` | Melts a photo into its tinted card. |
 | `PhotoGlow` | Faint glow behind the feed photo. Nowhere else: blur is slow on older phones. |
 | `ItemPrice` | The price, with the original price crossed out when it was higher. |
 | `PrimaryButton` | One per screen, white, full width. Pass `isLoading` while waiting. |
-| Destructive button | `ElevatedButton` with `surface` fill and `error` text. |
-| `AppTextField` | Always a visible label, a hint and an icon. |
+| `DestructiveButton` | Log out and remove. `surface` fill, `error` text. Ask first when it cannot be undone. |
+| `InitialAvatar` | A person's initial in a circle. |
+| Choice chips | Pick one, as in the sell form. The chosen one is white. Tapping it again clears it. |
+| `AppTextField` | Always a visible label and a hint. Icons only on log in and sign up. |
 | `showAppMessage` | Pass the `error` or `success` color as `status` to add a dot. |
 | Bottom bar | Floats over the screen. The current tab shows its name; the others show only an icon, with the name as tooltip and screen reader label. |
 
@@ -89,8 +92,9 @@ Screens scroll behind the bottom bar, so give lists `MediaQuery.paddingOf(contex
 
 ## Words
 
+- Prices are in rupees with Indian commas: `formatPrice` gives "₹1,499".
 - Sentence case everywhere, including buttons: "Log in", not "LOG IN".
-- A button says what happens: "Place order", then "Order placed".
+- A button says what happens: "List item", then "Item listed".
 - An empty screen says what to do next.
 
 ## Changing the system
@@ -101,5 +105,5 @@ Screens scroll behind the bottom bar, so give lists `MediaQuery.paddingOf(contex
 
 ## Known gaps
 
-- Selling, settings and the Looks tab have no content yet.
-- Comment, share and save buttons do nothing yet.
+- Requesting an item, chat, settings and the Looks tab are not built yet.
+- Comment and share buttons in the feed do nothing yet.

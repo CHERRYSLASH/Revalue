@@ -2,12 +2,13 @@ import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../server.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
-  final String baseUrl = 'http://10.0.2.2:8000/api/auth';
+  final String baseUrl = '$serverUrl/api/auth';
 
   AuthBloc() : super(AuthInitial()) {
     
@@ -20,7 +21,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await Future.delayed(const Duration(milliseconds: 800));
 
       if (token != null && token.isNotEmpty) {
-        emit(AuthAuthenticated(_nameIn(token))); // VIP pass found!
+        emit(_userIn(token)); // VIP pass found!
       } else {
         emit(AuthUnauthenticated()); // No pass, go to login.
       }
@@ -48,7 +49,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('jwt_token', token);
           
-          emit(AuthAuthenticated(_nameIn(token)));
+          emit(_userIn(token));
         } else {
           final error = jsonDecode(response.body);
           emit(AuthError(error['detail'] ?? 'Login failed'));
@@ -83,7 +84,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('jwt_token', token);
           
-          emit(AuthAuthenticated(_nameIn(token)));
+          emit(_userIn(token));
         } else {
           final error = jsonDecode(response.body);
           emit(AuthError(error['detail'] ?? 'Sign up failed'));
@@ -106,14 +107,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 }
 
-/// The user's name, which the server puts in the login token.
+/// The user's name and id, which the server puts in the login token.
 ///
 /// Only for display: the app cannot check that the token is genuine.
-String _nameIn(String token) {
+AuthAuthenticated _userIn(String token) {
   try {
-    final claims = utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1])));
-    return (jsonDecode(claims)['name'] as String).trim();
+    final claims = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))));
+    return AuthAuthenticated((claims['name'] as String).trim(), claims['uid'] as int?);
   } catch (_) {
-    return '';
+    return AuthAuthenticated('', null);
   }
 }

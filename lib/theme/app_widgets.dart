@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_dimens.dart';
 import 'app_text.dart';
@@ -8,19 +9,23 @@ import 'app_text.dart';
 class AppTextField extends StatelessWidget {
   final String label;
   final String hint;
-  final IconData icon;
+  final IconData? icon;
   final TextEditingController controller;
   final bool isPassword;
-  final TextInputType keyboardType;
+  final TextInputType? keyboardType;
+  final int maxLines;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AppTextField({
     super.key,
     required this.label,
     required this.hint,
-    required this.icon,
+    this.icon,
     required this.controller,
     this.isPassword = false,
-    this.keyboardType = TextInputType.text,
+    this.keyboardType,
+    this.maxLines = 1,
+    this.inputFormatters,
   });
 
   @override
@@ -34,9 +39,11 @@ class AppTextField extends StatelessWidget {
           controller: controller,
           obscureText: isPassword,
           keyboardType: keyboardType,
+          maxLines: maxLines,
+          inputFormatters: inputFormatters,
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: Icon(icon, size: AppSizes.iconMd),
+            prefixIcon: icon == null ? null : Icon(icon, size: AppSizes.iconMd),
           ),
         ),
       ],
@@ -70,6 +77,53 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
+/// For logging out and removing things. Fills the available width.
+class DestructiveButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+
+  const DestructiveButton({super.key, required this.label, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(backgroundColor: AppColors.surface, foregroundColor: AppColors.error),
+        child: Text(label),
+      ),
+    );
+  }
+}
+
+/// A person's initial in a circle, or a person icon if [name] is empty.
+class InitialAvatar extends StatelessWidget {
+  final String name;
+  final double size;
+  final Color color;
+
+  const InitialAvatar(this.name, {super.key, required this.size, this.color = AppColors.surface});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: CircleAvatar(
+        radius: size / 2,
+        backgroundColor: color,
+        foregroundColor: AppColors.textPrimary,
+        child: name.isEmpty
+            ? Icon(Icons.person_outline, size: size * 0.45)
+            : Text(
+                name.characters.first.toUpperCase(),
+                style: AppText.title.copyWith(fontSize: size * 0.4),
+                textScaler: TextScaler.noScaling,
+              ),
+      ),
+    );
+  }
+}
+
 /// Shows a snackbar. Pass the `error` or `success` color as [status] to add a dot in it.
 void showAppMessage(
   BuildContext context,
@@ -93,15 +147,22 @@ void showAppMessage(
   );
 }
 
-/// `$45` or `$89.99`.
-String formatPrice(double price) => '\$${price.toStringAsFixed(price == price.roundToDouble() ? 0 : 2)}';
+/// `₹649`, `₹89.99` or, with commas the Indian way, `₹1,20,000`.
+String formatPrice(double price) {
+  final [rupees, ...paise] = price.toStringAsFixed(price == price.roundToDouble() ? 0 : 2).split('.');
+  final grouped = rupees.replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+\d$)'), (match) => '${match[1]},');
+  return ['₹$grouped', ...paise].join('.');
+}
 
 /// The price, with the original price crossed out before it if it was higher.
 class ItemPrice extends StatelessWidget {
   final double price;
   final double? originalPrice;
 
-  const ItemPrice({super.key, required this.price, this.originalPrice});
+  /// For the item's own page.
+  final bool large;
+
+  const ItemPrice({super.key, required this.price, this.originalPrice, this.large = false});
 
   @override
   Widget build(BuildContext context) {
@@ -117,11 +178,12 @@ class ItemPrice extends StatelessWidget {
         spacing: AppSpacing.sm,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(formatPrice(price), style: AppText.heading),
+          Text(formatPrice(price), style: large ? AppText.title.copyWith(fontSize: 30) : AppText.heading),
           if (showOriginal)
             Text(
               formatPrice(original),
               style: AppText.caption.copyWith(
+                fontSize: large ? 15 : null,
                 color: AppColors.textSecondary,
                 decoration: TextDecoration.lineThrough,
               ),

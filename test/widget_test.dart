@@ -4,9 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:revalue/features/auth/blocs/auth_bloc.dart';
-import 'package:revalue/features/cart/blocs/cart_bloc.dart';
-import 'package:revalue/features/cart/blocs/cart_state.dart';
-import 'package:revalue/features/cart/data/cart_item_model.dart';
 import 'package:revalue/features/products/blocs/feed_bloc.dart';
 import 'package:revalue/features/products/blocs/feed_event.dart';
 import 'package:revalue/features/products/blocs/product_bloc.dart';
@@ -16,6 +13,8 @@ import 'package:revalue/features/products/data/product_model.dart';
 import 'package:revalue/features/products/domain/product_repository.dart';
 import 'package:revalue/features/products/presentation/item_card.dart';
 import 'package:revalue/features/products/presentation/navbar.dart';
+import 'package:revalue/features/saved/blocs/saved_cubit.dart';
+import 'package:revalue/server.dart';
 import 'package:revalue/theme/app_colors.dart';
 import 'package:revalue/theme/app_theme.dart';
 import 'package:revalue/theme/app_widgets.dart';
@@ -45,18 +44,22 @@ class _Products extends ProductRemoteDataSource {
 
   @override
   Future<List<Product>> fetchProducts() async => List.generate(count, (_) => _product());
+
+  @override
+  Future<List<Product>> fetchSaved() async => [];
 }
 
 /// Shows the signed-in app with [count] products.
 Future<void> _showShell(WidgetTester tester, {int count = 6}) async {
+  final source = _Products(count);
   await tester.pumpWidget(
     MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => AuthBloc()),
-        BlocProvider(create: (_) => CartBloc()),
+        BlocProvider(create: (_) => SavedCubit(source)),
         BlocProvider(create: (_) => FeedBloc()..add(LoadFeedPosts())),
         BlocProvider(
-          create: (_) => ProductBloc(repository: ProductRepository(remoteDataSource: _Products(count)))
+          create: (_) => ProductBloc(repository: ProductRepository(remoteDataSource: source))
             ..add(LoadProducts()),
         ),
       ],
@@ -151,20 +154,26 @@ void main() {
       'seller_name': 'Leo',
     });
     expect((full.details, full.sellerName, full.saving), ('Size M, like new', 'Leo', 30));
+    expect(bare.isSoldBy(null), isFalse, reason: 'no seller is not the same as an unknown user');
+
+    final uploaded = Product.fromJson({
+      ...json,
+      'seller_id': 7,
+      'image_url': '/uploads/a.jpg',
+      'photos': ['/uploads/a.jpg', '/uploads/b.jpg'],
+    });
+    expect(uploaded.photos, ['$serverUrl/uploads/a.jpg', '$serverUrl/uploads/b.jpg']);
+    expect(uploaded.imageUrl, uploaded.photos.first);
+    expect((uploaded.isSoldBy(7), uploaded.isSoldBy(8)), (true, false));
     expect(_product(condition: 'Good').details, 'Good');
     expect(_product(size: 'M').details, 'Size M');
   });
 
-  test('cart savings count every copy and ignore items that cost more than new', () {
-    final cart = CartUpdated(
-      grandTotal: 0,
-      items: [
-        CartItem(product: _product(price: 45, originalPrice: 75), quantity: 2),
-        CartItem(product: _product(price: 45)),
-        CartItem(product: _product(price: 90, originalPrice: 60)),
-      ],
-    );
-    expect(cart.savings, 60);
+  test('prices use rupees and Indian commas', () {
+    final shown = {0.0: '₹0', 649.0: '₹649', 1499.0: '₹1,499', 89.99: '₹89.99', 120000.0: '₹1,20,000', 1234.5: '₹1,234.50'};
+    for (final MapEntry(key: price, value: text) in shown.entries) {
+      expect(formatPrice(price), text);
+    }
   });
 
   testWidgets('the original price shows only when it was higher', (tester) async {
@@ -172,8 +181,8 @@ void main() {
         tester.pumpWidget(MaterialApp(home: ItemPrice(price: 45, originalPrice: original)));
 
     await show(75);
-    expect(find.text(r'$45'), findsOneWidget);
-    expect(find.text(r'$75'), findsOneWidget);
+    expect(find.text('₹45'), findsOneWidget);
+    expect(find.text('₹75'), findsOneWidget);
     await show(null);
     expect(find.byType(Text), findsOneWidget);
     await show(30);
@@ -192,31 +201,14 @@ void main() {
     expect([for (final card in cards) card.large], [true, false, false, false, true, false]);
   });
 
-  testWidgets('the empty cart leads to the rack', (tester) async {
+  testWidgets('no saved items leads to the rack', (tester) async {
     await _showShell(tester);
-    await tester.tap(find.byTooltip('Cart').first);
+    await tester.tap(find.byTooltip('Saved items').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Go to my rack'));
     await tester.pumpAndSettle();
 
     expect(find.text('My Dream Rack'), findsOneWidget);
-  });
-
-  testWidgets('placing an order empties the cart', (tester) async {
-    await _showShell(tester);
-    await tester.tap(find.byTooltip('Rack'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(ItemCard).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Cart'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Place order'));
-    await tester.pumpAndSettle();
-    expect(find.text('My Dream Rack'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Cart'));
-    await tester.pumpAndSettle();
-    expect(find.text('Your cart is empty'), findsOneWidget);
   });
 
   testWidgets('the bottom bar fits a small phone, and names every icon', (tester) async {

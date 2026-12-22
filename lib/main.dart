@@ -6,7 +6,7 @@ import 'features/auth/blocs/auth_state.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/products/blocs/product_bloc.dart';
 import 'features/products/blocs/product_event.dart'; // If you want to load on startup
-import 'features/cart/blocs/cart_bloc.dart';
+import 'features/saved/blocs/saved_cubit.dart';
 import 'features/products/blocs/feed_bloc.dart';
 import 'features/products/data/product_data_source.dart';
 import 'features/products/domain/product_repository.dart';
@@ -19,12 +19,13 @@ import 'theme/app_theme.dart';
 void main() {
   final remoteDataSource = ProductRemoteDataSource();
   final repository = ProductRepository(remoteDataSource: remoteDataSource);
-  
-  runApp(MyApp(repository: repository)); 
+
+  runApp(MyApp(repository: repository));
 }
 
 class MyApp extends StatelessWidget {
   final ProductRepository repository;
+  static final _navigator = GlobalKey<NavigatorState>();
 
   const MyApp({super.key, required this.repository});
 
@@ -35,41 +36,56 @@ class MyApp extends StatelessWidget {
         BlocProvider<ProductBloc>(
           create: (context) => ProductBloc(repository: repository)..add(LoadProducts()),
         ),
-        BlocProvider<CartBloc>(
-          create: (context) => CartBloc(),
-        ),
-        BlocProvider<FeedBloc>(
-          create: (context) => FeedBloc()..add(LoadFeedPosts()),
-        ),
+        BlocProvider<SavedCubit>(create: (context) => SavedCubit(repository.remoteDataSource)),
+        BlocProvider<FeedBloc>(create: (context) => FeedBloc()..add(LoadFeedPosts())),
         BlocProvider<AuthBloc>(
-          create: (context) => AuthBloc()..add(AuthCheckRequested()),
-        ),
-      ],
-      child: MaterialApp(
-        title: 'Revalue',
-        debugShowCheckedModeBanner: false, // Hides the annoying "DEBUG" banner
-        
-        theme: appTheme,
-        // Light status bar icons, also on screens without an app bar.
-        builder: (context, child) => AnnotatedRegion(value: SystemUiOverlayStyle.light, child: child!),
-        
-        home: BlocBuilder<AuthBloc, AuthState>(
-          builder: (context, state) {
-            // 1. If authenticated, show the app
-            if (state is AuthAuthenticated) {
-              return const MainNavigationShell();
-            }
-            
-            // Not AuthLoading: replacing the login screen would clear its fields and lose its error.
-            if (state is AuthInitial) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
-            }
-            
-            return const LoginScreen();
+          create: (context) {
+            final auth = AuthBloc()..add(AuthCheckRequested());
+            repository.remoteDataSource.onLoginExpired = () => auth.add(LogoutRequested());
+            return auth;
           },
         ),
+      ],
+      child: BlocListener<AuthBloc, AuthState>(
+        listenWhen: (before, after) => (before is AuthAuthenticated) != (after is AuthAuthenticated),
+        listener: (context, state) {
+          if (state is AuthAuthenticated) {
+            context.read<SavedCubit>().load();
+          } else {
+            context.read<SavedCubit>().clear();
+            // The login screen is the first one, under any that are still open.
+            _navigator.currentState?.popUntil((route) => route.isFirst);
+          }
+        },
+        child: _buildApp(),
+      ),
+    );
+  }
+
+  Widget _buildApp() {
+    return MaterialApp(
+      navigatorKey: _navigator,
+      title: 'Revalue',
+      debugShowCheckedModeBanner: false, // Hides the annoying "DEBUG" banner
+
+      theme: appTheme,
+      // Light status bar icons, also on screens without an app bar.
+      builder: (context, child) => AnnotatedRegion(value: SystemUiOverlayStyle.light, child: child!),
+
+      home: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, state) {
+          // 1. If authenticated, show the app
+          if (state is AuthAuthenticated) {
+            return const MainNavigationShell();
+          }
+
+          // Not AuthLoading: replacing the login screen would clear its fields and lose its error.
+          if (state is AuthInitial) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+
+          return const LoginScreen();
+        },
       ),
     );
   }

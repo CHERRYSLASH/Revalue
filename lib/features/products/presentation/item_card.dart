@@ -1,25 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/app_widgets.dart';
 import '../../../theme/photo_tint.dart';
-import '../../cart/blocs/cart_bloc.dart';
-import '../../cart/blocs/cart_event.dart';
 import '../data/product_model.dart';
+import 'item_screen.dart';
 
-void _addToCart(BuildContext context, Product product) {
-  context.read<CartBloc>().add(AddProductToCart(product));
-  showAppMessage(
-    context,
-    '${product.name} added to cart',
-    status: AppColors.success,
-    duration: const Duration(seconds: 1),
-  );
-}
-
-/// An item for sale on a card tinted by its photo. Tapping it adds it to the cart.
+/// An item for sale on a card tinted by its photo. Tapping it opens the item's page.
 class ItemCard extends StatelessWidget {
   final Product product;
 
@@ -78,7 +66,6 @@ class ItemCard extends StatelessWidget {
       builder: (context, tint) => MergeSemantics(
         child: Semantics(
           button: true,
-          onTapHint: 'add to cart',
           child: ClipRRect(
             borderRadius: radius,
             child: AnimatedContainer(
@@ -104,7 +91,7 @@ class ItemCard extends StatelessWidget {
                   Positioned.fill(
                     child: Material(
                       type: MaterialType.transparency,
-                      child: InkWell(onTap: () => _addToCart(context, product)),
+                      child: InkWell(onTap: () => ItemScreen.open(context, product)),
                     ),
                   ),
                 ],
@@ -117,7 +104,35 @@ class ItemCard extends StatelessWidget {
   }
 }
 
-/// An item as a plain row, for the list under an outfit. Tapping it adds it to the cart.
+/// Small cards side by side, all as tall as the tallest one.
+class ItemCardRow extends StatelessWidget {
+  final List<Product> products;
+
+  /// How many cards fit. Missing ones leave a gap.
+  final int columns;
+
+  const ItemCardRow(this.products, {super.key, required this.columns});
+
+  /// Small cards are too narrow for large text or a very small phone. Use large ones there.
+  static bool fits(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) <= 1.2 && MediaQuery.sizeOf(context).width >= 340;
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          for (var i = 0; i < columns; i++)
+            Expanded(child: i < products.length ? ItemCard(products[i]) : const SizedBox.shrink()),
+        ],
+      ),
+    );
+  }
+}
+
+/// An item as a plain row, for the list under an outfit. Tapping it opens the item's page.
 class ItemRow extends StatelessWidget {
   final Product product;
 
@@ -128,9 +143,8 @@ class ItemRow extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: true,
-        onTapHint: 'add to cart',
         child: InkWell(
-          onTap: () => _addToCart(context, product),
+          onTap: () => ItemScreen.open(context, product),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 6),
             child: Row(

@@ -3,9 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
+import '../../../theme/app_widgets.dart';
 import '../../auth/blocs/auth_bloc.dart';
 import '../../auth/blocs/auth_event.dart';
 import '../../auth/blocs/auth_state.dart';
+import '../blocs/product_bloc.dart';
+import '../blocs/product_state.dart';
+import '../data/product_model.dart';
+import 'item_card.dart';
+import 'navbar.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -13,43 +19,54 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
-    final name = auth is AuthAuthenticated ? auth.name : '';
+    final (name, userId) = auth is AuthAuthenticated ? (auth.name, auth.userId) : ('', null);
+    final products = context.watch<ProductBloc>().state;
 
     return SafeArea(
-      minimum: const EdgeInsets.all(AppSpacing.xl),
+      minimum: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xl, AppSpacing.md, AppSpacing.xl),
       child: CustomScrollView(
         slivers: [
           SliverFillRemaining(
             hasScrollBody: false,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Spacer(),
-                CircleAvatar(
-                  radius: 88,
-                  backgroundColor: AppColors.surface,
-                  foregroundColor: AppColors.textPrimary,
-                  child: name.isEmpty
-                      ? const Icon(Icons.person_outline, size: 72)
-                      : Text(
-                          name.characters.first.toUpperCase(),
-                          style: AppText.display.copyWith(fontSize: 72, fontWeight: FontWeight.w300),
-                          textScaler: TextScaler.noScaling,
-                        ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  child: Row(
+                    children: [
+                      InitialAvatar(name, size: 92),
+                      const SizedBox(width: 18),
+                      Expanded(child: Text(name, style: AppText.title)),
+                    ],
+                  ),
                 ),
+                const SizedBox(height: AppSpacing.xxl),
+                Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.md),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text('Your items', style: AppText.heading),
+                      TextButton.icon(
+                        onPressed: () => MainNavigationShell.sell(context),
+                        icon: const Icon(Icons.add, size: AppSizes.iconMd),
+                        label: const Text('Sell an item'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                ..._buildItems(context, products, userId),
                 const SizedBox(height: AppSpacing.xl),
-                Text(name, style: AppText.display, textAlign: TextAlign.center),
-                const SizedBox(height: AppSpacing.xl),
-                const Spacer(flex: 2),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
+                const Spacer(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  child: DestructiveButton(
+                    label: 'Log out',
                     // Deletes the saved login and returns to the login screen.
                     onPressed: () => context.read<AuthBloc>().add(LogoutRequested()),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.surface,
-                      foregroundColor: AppColors.error,
-                    ),
-                    child: const Text('Log out'),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -59,5 +76,31 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  List<Widget> _buildItems(BuildContext context, ProductState state, int? userId) {
+    Widget note(String text) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Text(text, style: AppText.body.copyWith(color: AppColors.textSecondary)),
+        );
+
+    if (state is ProductError) return [note('Your items could not be loaded.')];
+    if (state is! ProductLoaded) return [const Center(child: CircularProgressIndicator())];
+
+    final List<Product> mine = [for (final product in state.products) if (product.isSoldBy(userId)) product];
+    if (mine.isEmpty) return [note('Things you sell will show up here.')];
+    return [
+      if (ItemCardRow.fits(context))
+        for (var i = 0; i < mine.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.sm),
+          ItemCardRow(mine.skip(i).take(2).toList(), columns: 2),
+        ]
+      else
+        for (final product in mine)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: ItemCard(product, large: true),
+          ),
+    ];
   }
 }

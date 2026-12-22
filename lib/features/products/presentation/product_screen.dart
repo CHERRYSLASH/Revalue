@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
-import '../../cart/presentation/cart_screen.dart';
+import '../../saved/presentation/saved_screen.dart';
 import '../blocs/product_bloc.dart';
 import '../blocs/product_state.dart';
 import '../data/product_model.dart';
@@ -21,7 +21,7 @@ class ProductScreen extends StatelessWidget {
         title: const FittedBox(fit: BoxFit.scaleDown, child: Text('My Dream Rack')),
         titleSpacing: AppSpacing.xl,
         actionsPadding: const EdgeInsets.only(right: AppSpacing.md),
-        actions: const [CartButton()],
+        actions: const [SavedButton()],
       ),
       body: Column(
         children: [
@@ -84,9 +84,7 @@ class ProductScreen extends StatelessWidget {
 
   /// One large card, then a row of three small ones, repeated.
   Widget _buildRack(BuildContext context, List<Product> products) {
-    // Three cards side by side are too narrow for large text or a very small phone.
-    final onlyLarge =
-        MediaQuery.textScalerOf(context).scale(1) > 1.2 || MediaQuery.sizeOf(context).width < 340;
+    final onlyLarge = !ItemCardRow.fits(context);
 
     final rows = <Widget>[
       if (onlyLarge)
@@ -94,7 +92,7 @@ class ProductScreen extends StatelessWidget {
       else
         for (var i = 0; i < products.length; i += 4) ...[
           ItemCard(products[i], large: true),
-          if (i + 1 < products.length) _buildSmallRow(products.skip(i + 1).take(3).toList()),
+          if (i + 1 < products.length) ItemCardRow(products.skip(i + 1).take(3).toList(), columns: 3),
         ],
     ];
 
@@ -108,21 +106,6 @@ class ProductScreen extends StatelessWidget {
       itemCount: rows.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
       itemBuilder: (_, index) => rows[index],
-    );
-  }
-
-  Widget _buildSmallRow(List<Product> products) {
-    // Makes the three cards as tall as the tallest one.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < 3; i++) ...[
-            if (i > 0) const SizedBox(width: AppSpacing.sm),
-            Expanded(child: i < products.length ? ItemCard(products[i]) : const SizedBox.shrink()),
-          ],
-        ],
-      ),
     );
   }
 }

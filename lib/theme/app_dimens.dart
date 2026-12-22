@@ -15,10 +15,10 @@ abstract final class AppRadius {
   /// Buttons, inputs and messages.
   static const control = 18.0;
 
-  /// Small item cards and cart rows.
+  /// Small item cards and saved items.
   static const card = 24.0;
 
-  /// Large item cards, feed photos and the cart summary.
+  /// Large item cards and large photos.
   static const large = 32.0;
 }
 

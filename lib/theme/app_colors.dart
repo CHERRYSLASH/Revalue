@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 abstract final class AppColors {
   static const background = Color(0xFF07090B);
 
-  /// Inputs, the bottom bar, the toggle and the cart summary.
+  /// Inputs, the bottom bar, the toggle, chips and dialogs.
   static const surface = Color(0xFF161B20);
 
   /// Messages, which can appear on top of [surface].

@@ -9,7 +9,8 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
 
   ProductBloc({required this.repository}) : super(ProductInitial()) {
     on<LoadProducts>((event, emit) async {
-      emit(ProductLoading());
+      // Keeps showing the old list while it refreshes.
+      if (state is! ProductLoaded) emit(ProductLoading());
       try {
         final products = await repository.getProducts();
         emit(ProductLoaded(products: products));

@@ -4,7 +4,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/app_widgets.dart';
-import '../../cart/presentation/cart_screen.dart';
+import '../../saved/presentation/saved_screen.dart';
 import '../blocs/feed_bloc.dart';
 import '../blocs/feed_event.dart';
 import '../blocs/feed_state.dart';
@@ -63,7 +63,7 @@ class FeedScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const CartButton(),
+              const SavedButton(),
             ],
           ),
         ),
@@ -99,8 +99,6 @@ class FeedScreen extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               IconButton(icon: const Icon(Icons.chat_bubble_outline), tooltip: 'Comment', onPressed: () {}),
               IconButton(icon: const Icon(Icons.send_outlined), tooltip: 'Share', onPressed: () {}),
-              const Spacer(),
-              IconButton(icon: const Icon(Icons.bookmark_border), tooltip: 'Save', onPressed: () {}),
             ],
           ),
         ),
