@@ -25,14 +25,15 @@ The app is always dark, whatever the phone's setting.
 |---|---|---|
 | `background` | `#07090B` | Every screen |
 | `surface` | `#161B20` | Inputs, chips, bottom bar, toggle, dialogs, cards until their photo loads |
-| `surfaceHigh` | `#2A3138` | Messages, the seller's initial |
+| `surfaceHigh` | `#2A3138` | Snackbars, menus, initials on item and chat pages |
 | `selected` | `#454A4E` | Selected tab, selected side of the toggle |
 | `textPrimary` | white | Text and icons |
 | `textSecondary` | `#D5DDE3` | Supporting text, hints, inactive icons |
 | `primary` / `onPrimary` | white / `#07090B` | The main button |
 | `outline` | `#7A858E` | Placeholder icons only |
 | `error` | `#FF9A8F` | Errors, log out |
-| `success` | `#8BE0B4` | The dot in good news, such as "Item listed" |
+| `success` | `#8BE0B4` | The dot in good news, such as "Item listed" or "Reserved for you" |
+| `waiting` | `#F2D48A` | The dot for something that still needs an answer. Not for text |
 
 **Tints:** wrap a card in `PhotoTint`. It finds the photo's main color and darkens it until `textSecondary` reaches 4.5:1 on it. Photos with little color, such as a white shirt on a white wall, give a grey card.
 
@@ -59,7 +60,7 @@ Styles carry no color, so they inherit it. For another color: `AppText.caption.c
 |---|---|---|---|---|---|---|---|
 | px | 4 | 8 | 12 | 16 | 24 | 32 | 48 |
 
-- **Side padding:** `xl` for forms and the feed, `md` for the rack, saved items and profile.
+- **Side padding:** `xl` for forms and the feed, `md` for the rack, deals and profile.
 - **Corners (`AppRadius`):** `thumbnail` 14, `control` 18 for buttons, inputs and messages, `card` 24, `large` 32. The bottom bar and toggle are fully round.
 - **Main buttons are 58 high.** Anything tappable is at least 48, except bottom bar icons on phones narrower than about 360.
 - No shadows and no outlines, except the white outline on a focused input.
@@ -79,6 +80,13 @@ Styles carry no color, so they inherit it. For another color: `AppText.caption.c
 | `PrimaryButton` | One per screen, white, full width. Pass `isLoading` while waiting. |
 | `DestructiveButton` | Log out and remove. `surface` fill, `error` text. Ask first when it cannot be undone. |
 | `InitialAvatar` | A person's initial in a circle. |
+| `PillTabs` | Switches between parts of a screen, as on the rack and in Your deals. |
+| `StatusLine` | A colored dot with a few words about a sale. The words come from `saleStatus`, so every screen says the same. |
+| Deal cards | Photo, name, price, status and up to two buttons, with the main one white. In `features/deals/presentation/`. |
+| `Question` | Asks before something that cannot be undone, or that lets another person down. The safe answer comes first. |
+| `BusyState` | Mixin that turns buttons off while the server works, and shows why if it refuses. |
+| Chat | The user's messages take the item's tint, the other person's are `surface`. The item stays pinned on top. In `features/chat/`. |
+| `askToChoose` | A list that slides up, for picking one thing. |
 | Choice chips | Pick one, as in the sell form. The chosen one is white. Tapping it again clears it. |
 | `AppTextField` | Always a visible label and a hint. Icons only on log in and sign up. |
 | `showAppMessage` | Pass the `error` or `success` color as `status` to add a dot. |
@@ -105,5 +113,6 @@ Screens scroll behind the bottom bar, so give lists `MediaQuery.paddingOf(contex
 
 ## Known gaps
 
-- Requesting an item, chat, settings and the Looks tab are not built yet.
+- Settings and the Looks tab are not built yet, and a block cannot be undone in the app.
+- There are no notifications: the number on the bag icon only updates while using the app.
 - Comment and share buttons in the feed do nothing yet.

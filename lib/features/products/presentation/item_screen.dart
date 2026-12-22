@@ -8,12 +8,16 @@ import '../../../theme/app_text.dart';
 import '../../../theme/app_widgets.dart';
 import '../../auth/blocs/auth_bloc.dart';
 import '../../auth/blocs/auth_state.dart';
-import '../../saved/blocs/saved_cubit.dart';
+import '../../deals/blocs/deals_cubit.dart';
+import '../../deals/data/deal_model.dart';
+import '../../deals/presentation/questions.dart';
+import '../../deals/presentation/sale_status.dart';
 import '../blocs/product_bloc.dart';
-import '../blocs/product_event.dart';
+import '../blocs/product_state.dart';
+import '../data/product_data_source.dart';
 import '../data/product_model.dart';
 
-/// Everything about one item. The seller can remove it here; everyone else can save it.
+/// Everything about one item. The seller can remove it here; everyone else can save it or ask to buy it.
 class ItemScreen extends StatefulWidget {
   final Product product;
 
@@ -26,58 +30,60 @@ class ItemScreen extends StatefulWidget {
   State<ItemScreen> createState() => _ItemScreenState();
 }
 
-class _ItemScreenState extends State<ItemScreen> {
+class _ItemScreenState extends State<ItemScreen> with BusyState {
   int _photo = 0;
-  bool _busy = false;
-
-  Product get product => widget.product;
-
-  /// Runs [action] once at a time, and shows why if it fails.
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
-    try {
-      await action();
-    } catch (e) {
-      if (mounted) showAppMessage(context, '$e', status: AppColors.error);
-    }
-    if (mounted) setState(() => _busy = false);
-  }
 
   Future<void> _remove() async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Remove this item?', style: AppText.heading),
-        content: const Text('It will no longer be for sale, and its photos are deleted.', style: AppText.body),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Keep it')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
+    const question = Question(
+      title: 'Remove this item?',
+      text: 'It will no longer be for sale, and its photos are deleted.',
+      no: 'Keep it',
+      yes: 'Remove',
+      isDestructive: true,
     );
-    if (sure != true || !mounted) return;
-
-    await _run(() async {
-      final products = context.read<ProductBloc>();
-      final saved = context.read<SavedCubit>();
-      await products.repository.remoteDataSource.removeProduct(product.id);
-      products.add(LoadProducts());
-      saved.load();
-      if (!mounted) return;
-      showAppMessage(context, 'Item removed');
-      Navigator.pop(context);
-    });
+    if (!await question.ask(context) || !mounted) return;
+    if (!await _act((source) => source.removeProduct(widget.product.id)) || !mounted) return;
+    showAppMessage(context, 'Item removed');
+    Navigator.pop(context);
   }
+
+  Future<void> _request(String seller) async {
+    final sent = await _act((source) => source.requestItem(widget.product.id));
+    if (sent && mounted) showAppMessage(context, 'Request sent to $seller', status: AppColors.success);
+  }
+
+  Future<void> _cancel(Deal request) async {
+    if (request.isAccepted && !await giveUpReservation(request.person).ask(context)) return;
+    if (mounted) await _act((source) => source.cancelRequest(widget.product.id));
+  }
+
+  Future<void> _cancelReservation(Deal reservation) async {
+    if (!await cancelReservation(reservation.person).ask(context) || !mounted) return;
+    await _act((source) => source.answerRequest(widget.product.id, reservation.id, accept: false));
+  }
+
+  Future<bool> _act(Future<void> Function(ProductRemoteDataSource source) action) =>
+      run(() => context.read<DealsCubit>().run(action));
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
+    final products = context.watch<ProductBloc>().state;
+    final deals = context.watch<DealsCubit>().state.deals;
+
+    // The newest version, as it may have been reserved since this page was opened.
+    final product = products is ProductLoaded
+        ? products.products.firstWhere((other) => other.id == widget.product.id, orElse: () => widget.product)
+        : widget.product;
     final isMine = auth is AuthAuthenticated && product.isSoldBy(auth.userId);
-    final isSaved = context.watch<SavedCubit>().state.contains(product);
+    final isSaved = deals.isSaved(product);
+    final status = saleStatus(product, deals, isMine: isMine);
+    final action = _buildAction(
+      product,
+      deals.requestFor(product),
+      deals.reservationOf(product),
+      isMine: isMine,
+    );
     final seller = product.sellerName ?? '';
 
     return Scaffold(
@@ -88,7 +94,7 @@ class _ItemScreenState extends State<ItemScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildPhotos(),
+                _buildPhotos(product.photos),
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.xl) +
                       EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
@@ -98,6 +104,10 @@ class _ItemScreenState extends State<ItemScreen> {
                       Text(product.name, style: AppText.title.copyWith(fontSize: 24)),
                       const SizedBox(height: AppSpacing.sm),
                       ItemPrice(price: product.price, originalPrice: product.originalPrice, large: true),
+                      if (status case (final color, final text)) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        StatusLine(color, text),
+                      ],
                       const SizedBox(height: AppSpacing.lg),
                       Wrap(
                         spacing: AppSpacing.sm,
@@ -125,7 +135,19 @@ class _ItemScreenState extends State<ItemScreen> {
                           children: [
                             InitialAvatar(seller, size: 48, color: AppColors.surfaceHigh),
                             const SizedBox(width: AppSpacing.md),
-                            Expanded(child: Text(isMine ? 'You' : seller, style: AppText.label.copyWith(fontSize: 15))),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(isMine ? 'You' : seller, style: AppText.label.copyWith(fontSize: 15)),
+                                  if (product.sellerSold > 0)
+                                    Text(
+                                      product.sellerSold == 1 ? '1 item sold' : '${product.sellerSold} items sold',
+                                      style: AppText.caption.copyWith(color: AppColors.textSecondary),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -147,7 +169,7 @@ class _ItemScreenState extends State<ItemScreen> {
                     _buildRoundButton(
                       isSaved ? Icons.bookmark : Icons.bookmark_border,
                       isSaved ? 'Remove from saved' : 'Save',
-                      _busy ? null : () => _run(() => context.read<SavedCubit>().toggle(product)),
+                      isBusy ? null : () => _act((source) => source.setSaved(product.id, !isSaved)),
                     ),
                 ],
               ),
@@ -155,18 +177,35 @@ class _ItemScreenState extends State<ItemScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: isMine
-          ? SafeArea(
-              minimum: const EdgeInsets.all(AppSpacing.xl),
-              child: DestructiveButton(label: 'Remove item', onPressed: _busy ? null : _remove),
-            )
-          : null,
+      bottomNavigationBar:
+          action == null ? null : SafeArea(minimum: const EdgeInsets.all(AppSpacing.xl), child: action),
     );
   }
 
-  Widget _buildPhotos() {
-    final photos = product.photos;
+  /// The one thing to do here, if there is one.
+  Widget? _buildAction(Product product, Deal? request, Deal? reservation, {required bool isMine}) {
+    if (isMine) {
+      if (product.isForSale) {
+        return DestructiveButton(label: 'Remove item', onPressed: isBusy ? null : _remove);
+      }
+      return reservation == null
+          ? null
+          : DestructiveButton(
+              label: 'Cancel reservation',
+              onPressed: isBusy ? null : () => _cancelReservation(reservation),
+            );
+    }
+    if (request != null) {
+      return product.isSold
+          ? null
+          : DestructiveButton(label: 'Cancel request', onPressed: isBusy ? null : () => _cancel(request));
+    }
+    if (!product.canBeRequested) return null;
+    final seller = (product.sellerName ?? 'the seller').split(' ').first;
+    return PrimaryButton(label: 'Request to buy', onPressed: () => _request(seller), isLoading: isBusy);
+  }
 
+  Widget _buildPhotos(List<String> photos) {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadius.large)),
       child: SizedBox(

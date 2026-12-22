@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../server.dart';
+import '../../chat/data/chat_model.dart';
+import '../../deals/data/deal_model.dart';
 import 'product_model.dart';
 
 /// A failed request, with a message that can be shown to the user.
@@ -24,7 +26,7 @@ class ProductRemoteDataSource {
     final response = await http.get(Uri.parse('$baseUrl/products'));
 
     if (response.statusCode == 200) {
-      return _products(response);
+      return [for (final json in jsonDecode(response.body) as List) Product.fromJson(json)];
     } else {
       throw Exception('Failed to load products. Status: ${response.statusCode}');
     }
@@ -57,14 +59,43 @@ class ProductRemoteDataSource {
   Future<void> removeProduct(String id) =>
       _send(http.Request('DELETE', Uri.parse('$baseUrl/products/$id')));
 
-  Future<List<Product>> fetchSaved() async =>
-      _products(await _send(http.Request('GET', Uri.parse('$baseUrl/saved'))));
+  Future<Deals> fetchDeals() async =>
+      Deals.fromJson(jsonDecode((await _send(http.Request('GET', Uri.parse('$baseUrl/deals')))).body));
+
+  Future<void> requestItem(String id) =>
+      _send(http.Request('POST', Uri.parse('$baseUrl/products/$id/request')));
+
+  /// Also gives up the item if it was already reserved.
+  Future<void> cancelRequest(String id) =>
+      _send(http.Request('DELETE', Uri.parse('$baseUrl/products/$id/request')));
+
+  /// Declining an accepted request puts the item back on sale.
+  Future<void> answerRequest(String id, String requestId, {required bool accept}) => _send(
+        http.Request('POST', Uri.parse('$baseUrl/products/$id/requests/$requestId/${accept ? 'accept' : 'decline'}')),
+      );
+
+  Future<void> markAsSold(String id) => _send(http.Request('POST', Uri.parse('$baseUrl/products/$id/sold')));
 
   Future<void> setSaved(String id, bool saved) =>
       _send(http.Request(saved ? 'PUT' : 'DELETE', Uri.parse('$baseUrl/saved/$id')));
 
-  List<Product> _products(http.Response response) =>
-      [for (final json in jsonDecode(response.body) as List) Product.fromJson(json)];
+  /// Messages newer than the one with id [after]. The server then counts them as read.
+  Future<ChatUpdate> fetchChat(String dealId, {required int after}) async => ChatUpdate.fromJson(
+        jsonDecode((await _send(http.Request('GET', Uri.parse('$baseUrl/chats/$dealId?after=$after')))).body),
+      );
+
+  Future<void> sendMessage(String dealId, String text) => _post('chats/$dealId', {'text': text});
+
+  /// The server adds a copy of the chat.
+  Future<void> reportPerson(String dealId, String reason) => _post('chats/$dealId/report', {'reason': reason});
+
+  Future<void> blockPerson(String dealId) => _post('chats/$dealId/block', {});
+
+  Future<void> _post(String path, Map<String, String> body) => _send(
+        http.Request('POST', Uri.parse('$baseUrl/$path'))
+          ..headers['Content-Type'] = 'application/json'
+          ..body = jsonEncode(body),
+      );
 
   /// Sends [request] as the logged-in user.
   Future<http.Response> _send(http.BaseRequest request) async {

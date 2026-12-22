@@ -6,7 +6,7 @@ import 'features/auth/blocs/auth_state.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/products/blocs/product_bloc.dart';
 import 'features/products/blocs/product_event.dart'; // If you want to load on startup
-import 'features/saved/blocs/saved_cubit.dart';
+import 'features/deals/blocs/deals_cubit.dart';
 import 'features/products/blocs/feed_bloc.dart';
 import 'features/products/data/product_data_source.dart';
 import 'features/products/domain/product_repository.dart';
@@ -36,7 +36,12 @@ class MyApp extends StatelessWidget {
         BlocProvider<ProductBloc>(
           create: (context) => ProductBloc(repository: repository)..add(LoadProducts()),
         ),
-        BlocProvider<SavedCubit>(create: (context) => SavedCubit(repository.remoteDataSource)),
+        BlocProvider<DealsCubit>(
+          create: (context) {
+            final products = context.read<ProductBloc>();
+            return DealsCubit(repository.remoteDataSource, onChanged: () => products.add(LoadProducts()));
+          },
+        ),
         BlocProvider<FeedBloc>(create: (context) => FeedBloc()..add(LoadFeedPosts())),
         BlocProvider<AuthBloc>(
           create: (context) {
@@ -50,9 +55,9 @@ class MyApp extends StatelessWidget {
         listenWhen: (before, after) => (before is AuthAuthenticated) != (after is AuthAuthenticated),
         listener: (context, state) {
           if (state is AuthAuthenticated) {
-            context.read<SavedCubit>().load();
+            context.read<DealsCubit>().load();
           } else {
-            context.read<SavedCubit>().clear();
+            context.read<DealsCubit>().clear();
             // The login screen is the first one, under any that are still open.
             _navigator.currentState?.popUntil((route) => route.isFirst);
           }

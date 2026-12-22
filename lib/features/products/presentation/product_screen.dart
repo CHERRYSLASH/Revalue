@@ -3,7 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
-import '../../saved/presentation/saved_screen.dart';
+import '../../../theme/app_widgets.dart';
+import '../../deals/presentation/deals_screen.dart';
 import '../blocs/product_bloc.dart';
 import '../blocs/product_state.dart';
 import '../data/product_model.dart';
@@ -21,11 +22,12 @@ class ProductScreen extends StatelessWidget {
         title: const FittedBox(fit: BoxFit.scaleDown, child: Text('My Dream Rack')),
         titleSpacing: AppSpacing.xl,
         actionsPadding: const EdgeInsets.only(right: AppSpacing.md),
-        actions: const [SavedButton()],
+        actions: const [DealsButton()],
       ),
       body: Column(
         children: [
-          _buildTopToggle(),
+          // Looks has no content yet.
+          const PillTabs(labels: ['Looks', 'Products'], selected: 1),
           Expanded(
             child: BlocBuilder<ProductBloc, ProductState>(
               builder: (context, state) {
@@ -43,10 +45,11 @@ class ProductScreen extends StatelessWidget {
                 }
 
                 if (state is ProductLoaded) {
-                  if (state.products.isEmpty) {
+                  final products = [for (final product in state.products) if (product.isForSale) product];
+                  if (products.isEmpty) {
                     return const Center(child: Text('Nothing on the rack yet', style: AppText.body));
                   }
-                  return _buildRack(context, state.products);
+                  return _buildRack(context, products);
                 }
 
                 return const SizedBox.shrink();
@@ -55,30 +58,6 @@ class ProductScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildTopToggle() {
-    Widget side(String label, {required bool selected}) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: selected ? AppColors.selected : null,
-              shape: const StadiumBorder(),
-            ),
-            child: Text(
-              label,
-              style: AppText.label.copyWith(color: selected ? null : AppColors.textSecondary),
-            ),
-          ),
-        );
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.md),
-      padding: const EdgeInsets.all(5),
-      decoration: const ShapeDecoration(color: AppColors.surface, shape: StadiumBorder()),
-      child: Row(children: [side('Looks', selected: false), side('Products', selected: true)]),
     );
   }
 

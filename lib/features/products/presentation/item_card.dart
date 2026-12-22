@@ -14,7 +14,10 @@ class ItemCard extends StatelessWidget {
   /// Large cards fill the width and also show the seller and the original price.
   final bool large;
 
-  const ItemCard(this.product, {super.key, this.large = false});
+  /// A few words after the price, such as "Reserved".
+  final String? note;
+
+  const ItemCard(this.product, {super.key, this.large = false, this.note});
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +46,7 @@ class ItemCard extends StatelessWidget {
                       style: secondary,
                     ),
                     ItemPrice(price: product.price, originalPrice: product.originalPrice),
+                    if (note != null) Text(note!, style: secondary),
                   ],
                 ),
               ],
@@ -51,12 +55,19 @@ class ItemCard extends StatelessWidget {
         : Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, AppSpacing.md),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(product.name, style: AppText.label.copyWith(fontSize: 13)),
                 if (product.details.isNotEmpty) Text(product.details, style: secondary),
                 const SizedBox(height: AppSpacing.xs),
-                Text(formatPrice(product.price), style: AppText.heading.copyWith(fontSize: 16)),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(formatPrice(product.price), style: AppText.heading.copyWith(fontSize: 16)),
+                    if (note != null) Text(note!, style: secondary),
+                  ],
+                ),
               ],
             ),
           );
@@ -110,8 +121,9 @@ class ItemCardRow extends StatelessWidget {
 
   /// How many cards fit. Missing ones leave a gap.
   final int columns;
+  final String? Function(Product product)? noteFor;
 
-  const ItemCardRow(this.products, {super.key, required this.columns});
+  const ItemCardRow(this.products, {super.key, required this.columns, this.noteFor});
 
   /// Small cards are too narrow for large text or a very small phone. Use large ones there.
   static bool fits(BuildContext context) =>
@@ -125,7 +137,9 @@ class ItemCardRow extends StatelessWidget {
         spacing: AppSpacing.sm,
         children: [
           for (var i = 0; i < columns; i++)
-            Expanded(child: i < products.length ? ItemCard(products[i]) : const SizedBox.shrink()),
+            Expanded(child: i < products.length
+                  ? ItemCard(products[i], note: noteFor?.call(products[i]))
+                  : const SizedBox.shrink()),
         ],
       ),
     );

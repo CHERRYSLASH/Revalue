@@ -22,4 +22,7 @@ abstract final class AppColors {
   static const outline = Color(0xFF7A858E);
   static const error = Color(0xFFFF9A8F);
   static const success = Color(0xFF8BE0B4);
+
+  /// The dot for something that still needs an answer.
+  static const waiting = Color(0xFFF2D48A);
 }

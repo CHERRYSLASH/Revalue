@@ -60,25 +60,10 @@ class _SellScreenState extends State<SellScreen> {
   void _showError(String text) => showAppMessage(context, text, status: AppColors.error);
 
   Future<void> _addPhotos() async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (source, icon, label) in [
-              (ImageSource.camera, Icons.photo_camera_outlined, 'Take a photo'),
-              (ImageSource.gallery, Icons.photo_library_outlined, 'Choose from your photos'),
-            ])
-              ListTile(
-                leading: Icon(icon),
-                title: Text(label, style: AppText.body),
-                onTap: () => Navigator.pop(context, source),
-              ),
-          ],
-        ),
-      ),
-    );
+    final source = await askToChoose(context, const [
+      (ImageSource.camera, Icons.photo_camera_outlined, 'Take a photo'),
+      (ImageSource.gallery, Icons.photo_library_outlined, 'Choose from your photos'),
+    ]);
     if (source == null) return;
 
     try {

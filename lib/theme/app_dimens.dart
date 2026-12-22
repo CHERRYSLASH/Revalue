@@ -15,7 +15,7 @@ abstract final class AppRadius {
   /// Buttons, inputs and messages.
   static const control = 18.0;
 
-  /// Small item cards and saved items.
+  /// Small item cards and deal cards.
   static const card = 24.0;
 
   /// Large item cards and large photos.

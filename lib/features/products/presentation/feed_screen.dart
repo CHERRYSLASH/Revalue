@@ -4,7 +4,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/app_widgets.dart';
-import '../../saved/presentation/saved_screen.dart';
+import '../../deals/presentation/deals_screen.dart';
 import '../blocs/feed_bloc.dart';
 import '../blocs/feed_event.dart';
 import '../blocs/feed_state.dart';
@@ -63,7 +63,7 @@ class FeedScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SavedButton(),
+              const DealsButton(),
             ],
           ),
         ),

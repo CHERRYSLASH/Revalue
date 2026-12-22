@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
+import '../../deals/blocs/deals_cubit.dart';
 import '../blocs/product_bloc.dart';
 import '../blocs/product_event.dart';
 import 'feed_screen.dart';
@@ -62,6 +63,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       // Other students may have listed or removed something.
       context.read<ProductBloc>().add(LoadProducts());
     }
+    // Someone may have asked for one of the user's items.
+    context.read<DealsCubit>().load();
     setState(() => _currentIndex = index);
   }
 

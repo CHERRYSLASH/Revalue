@@ -7,6 +7,8 @@ import '../../../theme/app_widgets.dart';
 import '../../auth/blocs/auth_bloc.dart';
 import '../../auth/blocs/auth_event.dart';
 import '../../auth/blocs/auth_state.dart';
+import '../../deals/blocs/deals_cubit.dart';
+import '../../deals/presentation/sale_status.dart';
 import '../blocs/product_bloc.dart';
 import '../blocs/product_state.dart';
 import '../data/product_model.dart';
@@ -79,27 +81,29 @@ class ProfileScreen extends StatelessWidget {
   }
 
   List<Widget> _buildItems(BuildContext context, ProductState state, int? userId) {
-    Widget note(String text) => Padding(
+    Widget message(String text) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Text(text, style: AppText.body.copyWith(color: AppColors.textSecondary)),
         );
 
-    if (state is ProductError) return [note('Your items could not be loaded.')];
+    if (state is ProductError) return [message('Your items could not be loaded.')];
     if (state is! ProductLoaded) return [const Center(child: CircularProgressIndicator())];
 
     final List<Product> mine = [for (final product in state.products) if (product.isSoldBy(userId)) product];
-    if (mine.isEmpty) return [note('Things you sell will show up here.')];
+    final deals = context.watch<DealsCubit>().state.deals;
+    String? note(Product product) => saleStatus(product, deals, isMine: true)?.$2;
+    if (mine.isEmpty) return [message('Things you sell will show up here.')];
     return [
       if (ItemCardRow.fits(context))
         for (var i = 0; i < mine.length; i += 2) ...[
           if (i > 0) const SizedBox(height: AppSpacing.sm),
-          ItemCardRow(mine.skip(i).take(2).toList(), columns: 2),
+          ItemCardRow(mine.skip(i).take(2).toList(), columns: 2, noteFor: note),
         ]
       else
         for (final product in mine)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: ItemCard(product, large: true),
+            child: ItemCard(product, large: true, note: note(product)),
           ),
     ];
   }

@@ -124,6 +124,162 @@ class InitialAvatar extends StatelessWidget {
   }
 }
 
+/// A colored dot with a few words, such as "Reserved for Sam".
+class StatusLine extends StatelessWidget {
+  final Color color;
+  final String text;
+
+  const StatusLine(this.color, this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(Icons.circle, size: 8, color: color),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            text,
+            style: AppText.label.copyWith(fontWeight: FontWeight.w400, color: AppColors.textSecondary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Switches between parts of a screen.
+class PillTabs extends StatelessWidget {
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int>? onSelect;
+
+  const PillTabs({super.key, required this.labels, required this.selected, this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.md),
+      child: Material(
+        color: AppColors.surface,
+        shape: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.all(5),
+          child: Row(
+            children: [
+              for (final (index, label) in labels.indexed)
+                Expanded(
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    selected: index == selected,
+                    child: Ink(
+                      decoration: ShapeDecoration(
+                        color: index == selected ? AppColors.selected : null,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: InkWell(
+                        customBorder: const StadiumBorder(),
+                        onTap: onSelect == null ? null : () => onSelect!(index),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                          child: Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: AppText.label.copyWith(
+                              color: index == selected ? null : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A yes-or-no question to ask before doing something.
+class Question {
+  final String title;
+  final String text;
+  final String no;
+  final String yes;
+  final bool isDestructive;
+
+  const Question({
+    required this.title,
+    required this.text,
+    required this.no,
+    required this.yes,
+    this.isDestructive = false,
+  });
+
+  /// True only if the user chose [yes].
+  Future<bool> ask(BuildContext context) async {
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title, style: AppText.heading),
+        content: Text(text, style: AppText.body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(no)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: isDestructive ? TextButton.styleFrom(foregroundColor: AppColors.error) : null,
+            child: Text(yes),
+          ),
+        ],
+      ),
+    );
+    return answer ?? false;
+  }
+}
+
+/// Slides up a list to pick from. Each option is its value, an optional icon and its text.
+Future<T?> askToChoose<T>(BuildContext context, List<(T, IconData?, String)> options) {
+  return showModalBottomSheet<T>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (value, icon, label) in options)
+            ListTile(
+              leading: icon == null ? null : Icon(icon),
+              title: Text(label, style: AppText.body),
+              onTap: () => Navigator.pop(context, value),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// For screens whose buttons wait for the server.
+mixin BusyState<T extends StatefulWidget> on State<T> {
+  /// Turn buttons off while this is true, so nothing is sent twice.
+  bool isBusy = false;
+
+  /// Runs [action] and returns whether it worked. If not, it shows why.
+  Future<bool> run(Future<void> Function() action) async {
+    setState(() => isBusy = true);
+    try {
+      await action();
+      return true;
+    } catch (e) {
+      if (mounted) showAppMessage(context, '$e', status: AppColors.error);
+      return false;
+    } finally {
+      if (mounted) setState(() => isBusy = false);
+    }
+  }
+}
+
 /// Shows a snackbar. Pass the `error` or `success` color as [status] to add a dot in it.
 void showAppMessage(
   BuildContext context,

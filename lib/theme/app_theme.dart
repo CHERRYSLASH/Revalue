@@ -59,6 +59,12 @@ final appTheme = ThemeData(
       borderSide: const BorderSide(color: AppColors.primary, width: 2),
     ),
   ),
+  popupMenuTheme: PopupMenuThemeData(
+    color: AppColors.surfaceHigh,
+    elevation: 0,
+    shape: _controlShape,
+    labelTextStyle: WidgetStatePropertyAll(AppText.body.copyWith(color: AppColors.textPrimary)),
+  ),
   snackBarTheme: SnackBarThemeData(
     behavior: SnackBarBehavior.floating,
     elevation: 0,

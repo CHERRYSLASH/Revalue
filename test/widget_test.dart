@@ -13,7 +13,8 @@ import 'package:revalue/features/products/data/product_model.dart';
 import 'package:revalue/features/products/domain/product_repository.dart';
 import 'package:revalue/features/products/presentation/item_card.dart';
 import 'package:revalue/features/products/presentation/navbar.dart';
-import 'package:revalue/features/saved/blocs/saved_cubit.dart';
+import 'package:revalue/features/deals/blocs/deals_cubit.dart';
+import 'package:revalue/features/deals/data/deal_model.dart';
 import 'package:revalue/server.dart';
 import 'package:revalue/theme/app_colors.dart';
 import 'package:revalue/theme/app_theme.dart';
@@ -46,7 +47,7 @@ class _Products extends ProductRemoteDataSource {
   Future<List<Product>> fetchProducts() async => List.generate(count, (_) => _product());
 
   @override
-  Future<List<Product>> fetchSaved() async => [];
+  Future<Deals> fetchDeals() async => const Deals();
 }
 
 /// Shows the signed-in app with [count] products.
@@ -56,7 +57,7 @@ Future<void> _showShell(WidgetTester tester, {int count = 6}) async {
     MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => AuthBloc()),
-        BlocProvider(create: (_) => SavedCubit(source)),
+        BlocProvider(create: (_) => DealsCubit(source, onChanged: () {})),
         BlocProvider(create: (_) => FeedBloc()..add(LoadFeedPosts())),
         BlocProvider(
           create: (_) => ProductBloc(repository: ProductRepository(remoteDataSource: source))
@@ -203,7 +204,7 @@ void main() {
 
   testWidgets('no saved items leads to the rack', (tester) async {
     await _showShell(tester);
-    await tester.tap(find.byTooltip('Saved items').first);
+    await tester.tap(find.byTooltip('Your deals').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Go to my rack'));
     await tester.pumpAndSettle();

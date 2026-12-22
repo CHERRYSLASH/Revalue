@@ -18,6 +18,12 @@ class Product {
   /// The seller's account. Null for the sample products.
   final int? sellerId;
 
+  /// How many items the seller has sold.
+  final int sellerSold;
+
+  /// `for_sale`, `reserved` or `sold`.
+  final String status;
+
   Product({
     required this.id,
     required this.name,
@@ -30,8 +36,17 @@ class Product {
     this.originalPrice,
     this.sellerName,
     this.sellerId,
+    this.sellerSold = 0,
+    this.status = 'for_sale',
     List<String>? photos,
   }) : photos = photos ?? [imageUrl];
+
+  bool get isForSale => status == 'for_sale';
+  bool get isReserved => status == 'reserved';
+  bool get isSold => status == 'sold';
+
+  /// Sample products have nobody to ask.
+  bool get canBeRequested => isForSale && sellerId != null;
 
   bool isSoldBy(int? userId) => userId != null && userId == sellerId;
 
@@ -63,6 +78,8 @@ class Product {
       originalPrice: (json['original_price'] as num?)?.toDouble(),
       sellerName: json['seller_name'],
       sellerId: json['seller_id'],
+      sellerSold: json['seller_sold'] ?? 0,
+      status: json['status'] ?? 'for_sale',
     );
   }
 
