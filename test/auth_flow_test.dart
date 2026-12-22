@@ -35,7 +35,7 @@ Future<void> _withServer(
         final step = request.url.path.split('/').last;
         requests.add({'step': step, ...jsonDecode(request.body)});
         await Future.delayed(const Duration(milliseconds: 500));
-        if (step == 'signup' && response.statusCode == 200) return http.Response('{"token":"pending"}', 200);
+        if (['signup', 'reset'].contains(step) && response.statusCode == 200) return http.Response('{"token":"pending"}', 200);
         if (step == 'resend') return http.Response('', 204);
         if (step == 'verify' && requests.last['code'] != '123456') {
           return http.Response('{"detail":"That code is not right"}', 400);
@@ -66,9 +66,9 @@ Future<void> _signUp(WidgetTester tester) async {
   await _settle(tester);
 }
 
-Future<void> _confirm(WidgetTester tester, String code) async {
+Future<void> _confirm(WidgetTester tester, String code, {String button = 'Confirm'}) async {
   await tester.enterText(find.byType(TextField).last, code);
-  await tester.tap(find.text('Confirm'));
+  await tester.tap(find.text(button));
   await _settle(tester);
 }
 
@@ -78,6 +78,7 @@ void main() {
     await _withServer(tester, _refused, requests, () async {
       await tester.enterText(find.byType(TextField).first, 'ana@x.com ');
       await tester.enterText(find.byType(TextField).last, 'secret123 ');
+      await tester.ensureVisible(find.text('Log in'));
       await tester.tap(find.text('Log in'));
       await _settle(tester);
     });
@@ -129,6 +130,55 @@ void main() {
       await tester.tap(find.text('Log out'));
       await _settle(tester);
       expect(find.text('Log in'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a forgotten password can be reset', (tester) async {
+    final requests = <Map>[];
+    await _withServer(tester, _acceptedAs('Ana'), requests, () async {
+      await tester.ensureVisible(find.text('Forgot password?'));
+      await tester.tap(find.text('Forgot password?'));
+      await _settle(tester);
+
+      Future<void> fill(List<String> texts) async {
+        for (final (i, text) in texts.indexed) {
+          await tester.enterText(find.byType(TextField).at(i), text);
+        }
+        await tester.ensureVisible(find.text('Send code'));
+        await tester.tap(find.text('Send code'));
+        await _settle(tester);
+      }
+
+      await fill(['ana@x.com', 'new-secret', 'other']);
+      expect(find.text('Passwords do not match'), findsOneWidget);
+      await fill(['', '', '']);
+      expect(find.text('Please fill in all fields'), findsOneWidget);
+      expect(requests, isEmpty);
+
+      await fill([' ana@x.com ', 'new-secret', 'new-secret']);
+      expect(requests.single, {'step': 'reset', 'email': 'ana@x.com', 'password': 'new-secret'});
+      expect(find.text('Check your email').hitTestable(), findsOneWidget);
+
+      await _confirm(tester, '654321', button: 'Change password');
+      expect(find.text('That code is not right'), findsOneWidget);
+      await _confirm(tester, '123456', button: 'Change password');
+      expect(find.text('Password changed'), findsOneWidget);
+      expect(find.byTooltip('Profile').hitTestable(), findsOneWidget, reason: 'logged in');
+    });
+  });
+
+  testWidgets('a failed reset shows its error once', (tester) async {
+    await _withServer(tester, _refused, [], () async {
+      await tester.ensureVisible(find.text('Forgot password?'));
+      await tester.tap(find.text('Forgot password?'));
+      await _settle(tester);
+      for (var i = 0; i < 3; i++) {
+        await tester.enterText(find.byType(TextField).at(i), 'ana@x.com');
+      }
+      await tester.tap(find.text('Send code'));
+      await _settle(tester);
+      expect(find.text('Refused').hitTestable(), findsOneWidget);
+      expect(find.text('Reset your password'), findsOneWidget, reason: 'what was typed is kept');
     });
   });
 

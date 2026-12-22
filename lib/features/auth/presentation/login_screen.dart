@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
+import 'reset_screen.dart';
 import 'signup_screen.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
@@ -25,7 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
-          // Sign-up opens on top of this screen and shows its own errors.
+          // Sign-up and reset open on top of this screen and show their own errors.
           if (state is AuthError && (ModalRoute.isCurrentOf(context) ?? true)) {
             showAppMessage(context, state.message, status: AppColors.error);
           }
@@ -57,7 +58,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       icon: Icons.lock_outline,
                       isPassword: true,
                     ),
-                    const SizedBox(height: AppSpacing.xxl),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () {
+                          Navigator.push(context, MaterialPageRoute(builder: (context) => const ResetScreen()));
+                        },
+                        style: TextButton.styleFrom(padding: const EdgeInsets.only(left: AppSpacing.lg)),
+                        child: const Text('Forgot password?'),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
                     BlocBuilder<AuthBloc, AuthState>(
                       builder: (context, state) {
                         return PrimaryButton(

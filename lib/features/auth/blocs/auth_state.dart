@@ -14,11 +14,11 @@ class AuthAuthenticated extends AuthState {
   AuthAuthenticated(this.name, this.userId, {this.isStudent = false});
 }
 
-/// A sign-up code is on its way to [email].
+/// A code to sign up or reset the password is on its way to [email].
 class AuthCodeSent extends AuthState {
   final String email;
 
-  /// Tells the server which sign-up a code belongs to.
+  /// Tells the server what the code is for.
   final String token;
   AuthCodeSent(this.email, this.token);
 }

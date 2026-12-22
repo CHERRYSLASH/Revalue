@@ -55,23 +55,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: BlocListener<AuthBloc, AuthState>(
-        listener: (context, state) {
-          if (state is AuthAuthenticated) {
-            // The first screen, in main.dart, now shows the app. It must stay, as it also handles log out.
-            Navigator.of(context).popUntil((route) => route.isFirst);
-          }
-          // The rest is handled by the code screen while that is open on top.
-          if (ModalRoute.isCurrentOf(context) == false) return;
-          if (state is AuthCodeSent) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => VerifyScreen(email: state.email, token: state.token)),
-            );
-          }
-          if (state is AuthError) {
-            showAppMessage(context, state.message, status: AppColors.error);
-          }
-        },
+        listener: continueWithCode,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,7 +94,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     AppTextField(
                       label: 'Password',
-                      hint: 'Create a password',
+                      hint: 'At least 8 characters',
                       controller: _passwordController,
                       icon: Icons.lock_outline,
                       isPassword: true,

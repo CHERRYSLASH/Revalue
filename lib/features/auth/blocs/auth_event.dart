@@ -19,6 +19,14 @@ class SignUpRequested extends AuthEvent {
 }
 
 
+/// The user forgot their password and chose a new one.
+class ResetRequested extends AuthEvent {
+  final String email;
+  final String password;
+  ResetRequested(this.email, this.password);
+}
+
+
 /// The user typed the emailed [code]. [token] is from [AuthCodeSent].
 class CodeSubmitted extends AuthEvent {
   final String token;

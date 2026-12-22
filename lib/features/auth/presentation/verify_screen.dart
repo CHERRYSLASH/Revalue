@@ -9,14 +9,35 @@ import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
 
-/// Asks for the code that was emailed after signing up.
+/// For the screens that ask for a code: opens [VerifyScreen], and closes everything once logged in.
+void continueWithCode(BuildContext context, AuthState state, {bool isReset = false}) {
+  if (state is AuthAuthenticated) {
+    // The first screen, in main.dart, now shows the app. It must stay, as it also handles log out.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (isReset) showAppMessage(context, 'Password changed', status: AppColors.success);
+  }
+  // The rest is handled by the code screen while that is open on top.
+  if (ModalRoute.isCurrentOf(context) == false) return;
+  if (state is AuthCodeSent) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VerifyScreen(email: state.email, token: state.token, isReset: isReset),
+      ),
+    );
+  }
+  if (state is AuthError) showAppMessage(context, state.message, status: AppColors.error);
+}
+
+/// Asks for the code that was emailed after signing up or resetting the password.
 class VerifyScreen extends StatefulWidget {
   final String email;
 
-  /// Tells the server which sign-up this is.
+  /// Tells the server what the code is for.
   final String token;
+  final bool isReset;
 
-  const VerifyScreen({super.key, required this.email, required this.token});
+  const VerifyScreen({super.key, required this.email, required this.token, this.isReset = false});
 
   @override
   State<VerifyScreen> createState() => _VerifyScreenState();
@@ -44,7 +65,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(),
-      // Success is handled by the sign-up screen below, which closes both.
+      // Success is handled by the screen below, with continueWithCode.
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthError) showAppMessage(context, state.message, status: AppColors.error);
@@ -71,7 +92,11 @@ class _VerifyScreenState extends State<VerifyScreen> {
                 const SizedBox(height: AppSpacing.xxl),
                 _buildCode(),
                 const SizedBox(height: AppSpacing.xxl),
-                PrimaryButton(label: 'Confirm', onPressed: _confirm, isLoading: isLoading),
+                PrimaryButton(
+                  label: widget.isReset ? 'Change password' : 'Confirm',
+                  onPressed: _confirm,
+                  isLoading: isLoading,
+                ),
                 const SizedBox(height: AppSpacing.sm),
                 TextButton(
                   onPressed: isLoading

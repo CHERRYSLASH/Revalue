@@ -42,6 +42,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           (reply) async => AuthCodeSent(event.email, jsonDecode(reply)['token']),
         ));
 
+    on<ResetRequested>((event, emit) => _post(
+          emit,
+          'reset',
+          {'email': event.email, 'password': event.password},
+          (reply) async => AuthCodeSent(event.email, jsonDecode(reply)['token']),
+        ));
+
     on<CodeSubmitted>((event, emit) => _post(
           emit,
           'signup/verify',
