@@ -6,6 +6,10 @@ import '../../cart/blocs/cart_bloc.dart';
 import '../../cart/blocs/cart_event.dart';
 import '../data/product_model.dart';
 import '../../cart/presentation/cart_screen.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_dimens.dart';
+import '../../../theme/app_text.dart';
+import '../../../theme/app_widgets.dart';
 
 class ProductScreen extends StatelessWidget {
   const ProductScreen({super.key});
@@ -14,10 +18,10 @@ class ProductScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Dream Rack', style: TextStyle(fontSize: 16)),
+        title: const Text('My Dream Rack'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.shopping_cart_outlined, size: 22),
+            icon: const Icon(Icons.shopping_cart_outlined, size: AppSizes.iconLg),
             onPressed: () {
               Navigator.push(
                 context,
@@ -27,33 +31,33 @@ class ProductScreen extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.sm),
         ],
       ),
       body: Column(
         children: [
           _buildTopToggle(),
           
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
 
           Expanded(
             child: BlocBuilder<ProductBloc, ProductState>(
               builder: (context, state) {
                 if (state is ProductLoading) {
                   return const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
+                    child: CircularProgressIndicator(),
                   );
                 }
 
                 if (state is ProductError) {
                   return Center(
-                    child: Text(state.message, style: const TextStyle(color: Colors.red)),
+                    child: Text(state.message, style: AppText.body.copyWith(color: AppColors.error)),
                   );
                 }
 
                 if (state is ProductLoaded) {
                   if (state.products.isEmpty) {
-                    return const Center(child: Text("No products found on server.", style: TextStyle(color: Colors.grey)));
+                    return const Center(child: Text("No products found on server.", style: AppText.bodySecondary));
                   }
                   return _buildProductGrid(state.products);
                 }
@@ -63,7 +67,7 @@ class ProductScreen extends StatelessWidget {
             ),
           ),
           
-          const SizedBox(height: 100), 
+          const SizedBox(height: AppSpacing.navBarClearance),
         ],
       ),
     );
@@ -71,36 +75,36 @@ class ProductScreen extends StatelessWidget {
 
   Widget _buildTopToggle() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.md),
       child: Container(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(AppSpacing.xs),
         decoration: BoxDecoration(
-          color: const Color(0xFF1E1E1E), // Dark grey background
-          borderRadius: BorderRadius.circular(30),
+          color: AppColors.surfaceHigh,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Row(
           children: [
             Expanded(
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 decoration: BoxDecoration(
                   color: Colors.transparent, // Inactive
-                  borderRadius: BorderRadius.circular(30),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                child: const Center(
-                  child: Text('LOOKS', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 1)),
+                child: Center(
+                  child: Text('LOOKS', style: AppText.button.copyWith(color: AppColors.textSecondary)),
                 ),
               ),
             ),
             Expanded(
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: Colors.white, // Active
-                  borderRadius: BorderRadius.circular(30),
+                  color: AppColors.primary, // Active
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                child: const Center(
-                  child: Text('PRODUCTS', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 1)),
+                child: Center(
+                  child: Text('PRODUCTS', style: AppText.button.copyWith(color: AppColors.onPrimary)),
                 ),
               ),
             ),
@@ -112,12 +116,12 @@ class ProductScreen extends StatelessWidget {
 
   Widget _buildProductGrid(List<Product> products) {
     return GridView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         childAspectRatio: 0.65, // Taller aspect ratio for clothing images
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 24,
+        crossAxisSpacing: AppSpacing.lg,
+        mainAxisSpacing: AppSpacing.xl,
       ),
       itemCount: products.length,
       itemBuilder: (context, index) {
@@ -128,13 +132,10 @@ class ProductScreen extends StatelessWidget {
             // Adds the item directly to the global cart BLoC!
             context.read<CartBloc>().add(AddProductToCart(product));
             
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('${product.name} added to cart'),
-                duration: const Duration(seconds: 1),
-                backgroundColor: const Color(0xFF1E1E1E),
-                behavior: SnackBarBehavior.floating,
-              ),
+            showAppMessage(
+              context,
+              '${product.name} added to cart',
+              duration: const Duration(seconds: 1),
             );
           },
           child: Column(
@@ -145,8 +146,8 @@ class ProductScreen extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF161616), // Deep charcoal
-                    borderRadius: BorderRadius.circular(20),
+                    color: AppColors.surfaceHigh,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   clipBehavior: Clip.antiAlias, // Ensures images respect the rounded corners
                   child: Image.network(
@@ -154,33 +155,26 @@ class ProductScreen extends StatelessWidget {
                     fit: BoxFit.cover,
                     loadingBuilder: (context, child, loadingProgress) {
                       if (loadingProgress == null) return child;
-                      return const Center(child: CircularProgressIndicator(color: Colors.white24));
+                      return const Center(child: CircularProgressIndicator(color: AppColors.faint));
                     },
                     errorBuilder: (context, error, stackTrace) {
-                      return const Center(child: Icon(Icons.checkroom, color: Colors.white24, size: 50));
+                      return const Center(child: Icon(Icons.checkroom, color: AppColors.faint, size: 50));
                     },
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               
               // Price
               Text(
                 '\$${product.price.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  color: Colors.white, 
-                  fontWeight: FontWeight.bold, 
-                  fontSize: 14
-                ),
+                style: AppText.label,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.xs),
               
               Text(
                 '@${product.name.replaceAll(' ', '').toLowerCase()}', 
-                style: const TextStyle(
-                  color: Colors.grey, 
-                  fontSize: 12
-                ),
+                style: AppText.caption,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

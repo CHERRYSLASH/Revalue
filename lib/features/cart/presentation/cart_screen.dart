@@ -3,6 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/cart_bloc.dart';
 import '../blocs/cart_state.dart';
 import '../blocs/cart_event.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_dimens.dart';
+import '../../../theme/app_text.dart';
+import '../../../theme/app_widgets.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -12,16 +16,16 @@ class CartScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 18),
+          icon: const Icon(Icons.arrow_back_ios, size: AppSizes.iconMd),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Check the look', style: TextStyle(fontSize: 16)),
+        title: const Text('Check the look'),
       ),
       body: BlocBuilder<CartBloc, CartState>(
         builder: (context, state) {
           if (state is CartInitial || (state is CartUpdated && state.items.isEmpty)) {
             return const Center(
-              child: Text('Your rack is empty.', style: TextStyle(color: Colors.grey)),
+              child: Text('Your rack is empty.', style: AppText.bodySecondary),
             );
           }
 
@@ -30,9 +34,9 @@ class CartScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(20.0),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     itemCount: state.items.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 24),
+                    separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.xl),
                     itemBuilder: (context, index) {
                       final item = state.items[index];
                       return Row(
@@ -43,19 +47,19 @@ class CartScreen extends StatelessWidget {
                             width: 80,
                             height: 90,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF1E1E1E), 
-                              borderRadius: BorderRadius.circular(16),
+                              color: AppColors.surfaceHigh,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: item.product.imageUrl.isNotEmpty
                                 ? Image.network(
                                     item.product.imageUrl,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(Icons.image, color: Colors.white24),
+                                    errorBuilder: (_, __, ___) => const Icon(Icons.image, color: AppColors.faint),
                                   )
-                                : const Icon(Icons.image, color: Colors.white24),
+                                : const Icon(Icons.image, color: AppColors.faint),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: AppSpacing.lg),
                           
                           // Details Column
                           Expanded(
@@ -68,7 +72,7 @@ class CartScreen extends StatelessWidget {
                                     Expanded(
                                       child: Text(
                                         item.product.name,
-                                        style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15),
+                                        style: AppText.label,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -78,26 +82,26 @@ class CartScreen extends StatelessWidget {
                                       onTap: () {
                                         context.read<CartBloc>().add(RemoveProductFromCart(item.product));
                                       },
-                                      child: const Icon(Icons.close, color: Colors.grey, size: 20),
+                                      child: const Icon(Icons.close, color: AppColors.textSecondary, size: AppSizes.iconMd),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpacing.md),
                                 
                                 // Size and Color Chips
                                 Row(
                                   children: [
                                     _buildChip('Size: M'), // Hardcoded for UI aesthetic
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: AppSpacing.sm),
                                     _buildChip('Color: Black'),
                                   ],
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpacing.md),
                                 
                                 // Price
                                 Text(
                                   '\$${item.product.price.toStringAsFixed(2)}',
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                  style: AppText.label,
                                 ),
                               ],
                             ),
@@ -111,42 +115,26 @@ class CartScreen extends StatelessWidget {
                 // Bottom Checkout Bar
                 SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.lg),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           'Total: \$${state.grandTotal.toStringAsFixed(2)}',
-                          style: const TextStyle(color: Colors.grey, fontSize: 14),
+                          style: AppText.label.copyWith(color: AppColors.textSecondary),
                         ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 56,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              // Simulate Checkout Success
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Order placed successfully! 📦'),
-                                  backgroundColor: Colors.green,
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                              Navigator.pop(context); // Return to previous screen
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: Colors.black,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30),
-                              ),
-                            ),
-                            child: const Text(
-                              'PLACE ORDER',
-                              style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
-                            ),
-                          ),
+                        const SizedBox(height: AppSpacing.lg),
+                        PrimaryButton(
+                          label: 'PLACE ORDER',
+                          onPressed: () {
+                            // Simulate Checkout Success
+                            showAppMessage(
+                              context,
+                              'Order placed successfully! 📦',
+                              status: AppColors.success,
+                            );
+                            Navigator.pop(context); // Return to previous screen
+                          },
                         ),
                       ],
                     ),
@@ -164,14 +152,14 @@ class CartScreen extends StatelessWidget {
 
   Widget _buildChip(String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade800),
-        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.faint),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
         label,
-        style: TextStyle(color: Colors.grey.shade400, fontSize: 11),
+        style: AppText.caption,
       ),
     );
   }

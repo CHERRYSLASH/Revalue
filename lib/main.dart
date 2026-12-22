@@ -13,6 +13,7 @@ import 'features/products/domain/product_repository.dart';
 import 'features/products/presentation/navbar.dart';
 import 'features/products/blocs/feed_event.dart';
 import 'features/auth/blocs/auth_event.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   final remoteDataSource = ProductRemoteDataSource();
@@ -47,18 +48,7 @@ class MyApp extends StatelessWidget {
         title: 'Revalue',
         debugShowCheckedModeBanner: false, // Hides the annoying "DEBUG" banner
         
-        theme: ThemeData.dark().copyWith(
-          scaffoldBackgroundColor: const Color(0xFF0A0A0A), // True-black background
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFF0A0A0A),
-            elevation: 0,
-            centerTitle: true,
-          ),
-          colorScheme: const ColorScheme.dark(
-            primary: Colors.white,
-            secondary: Colors.grey,
-          ),
-        ),
+        theme: appTheme,
         
         home: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {
@@ -67,9 +57,10 @@ class MyApp extends StatelessWidget {
               return const MainNavigationShell();
             }
             
-            if (state is AuthLoading || state is AuthInitial) {
+            // Not AuthLoading: replacing the login screen would clear its fields and lose its error.
+            if (state is AuthInitial) {
               return const Scaffold(
-                body: Center(child: CircularProgressIndicator(color: Colors.white)),
+                body: Center(child: CircularProgressIndicator()),
               );
             }
             

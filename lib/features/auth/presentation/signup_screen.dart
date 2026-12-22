@@ -4,6 +4,10 @@ import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
 import '../../products/presentation/navbar.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_dimens.dart';
+import '../../../theme/app_text.dart';
+import '../../../theme/app_widgets.dart';
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
 
@@ -33,16 +37,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final confirm = _confirmPasswordController.text.trim();
 
     if (name.isEmpty || email.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in all fields'), backgroundColor: Colors.orange),
-      );
+      showAppMessage(context, 'Please fill in all fields', status: AppColors.error);
       return;
     }
 
     if (password != confirm) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Passwords do not match'), backgroundColor: Colors.red),
-      );
+      showAppMessage(context, 'Passwords do not match', status: AppColors.error);
       return;
     }
 
@@ -53,12 +53,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A), // True Black
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 20, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_ios, size: AppSizes.iconMd),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -72,179 +69,99 @@ class _SignUpScreenState extends State<SignUpScreen> {
             );
           }
           if (state is AuthError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message), backgroundColor: Colors.red),
-            );
+            showAppMessage(context, state.message, status: AppColors.error);
           }
         },
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.lg),
                 const Text(
                   'Join Revalue',
-                  style: TextStyle(
-                    fontSize: 32, 
-                    fontWeight: FontWeight.bold, 
-                    color: Colors.white,
-                    letterSpacing: -0.5
-                  ),
+                  style: AppText.headline,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 const Text(
                   'Create an account to start building your dream rack.',
-                  style: TextStyle(color: Colors.grey, fontSize: 16),
+                  style: AppText.bodySecondary,
                 ),
-                const SizedBox(height: 48),
+                const SizedBox(height: AppSpacing.xxxl),
 
                 // Name Input
-                _buildTextField(
+                AppTextField(
                   label: 'Full Name',
                   hint: 'Enter your name',
                   controller: _nameController,
                   icon: Icons.person_outline,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.lg),
 
                 // Email Input
-                _buildTextField(
+                AppTextField(
                   label: 'Email',
                   hint: 'Enter your email',
                   controller: _emailController,
                   icon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.lg),
 
                 // Password Input
-                _buildTextField(
+                AppTextField(
                   label: 'Password',
                   hint: 'Create a password',
                   controller: _passwordController,
                   icon: Icons.lock_outline,
                   isPassword: true,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.lg),
 
                 // Confirm Password Input
-                _buildTextField(
+                AppTextField(
                   label: 'Confirm Password',
                   hint: 'Repeat your password',
                   controller: _confirmPasswordController,
                   icon: Icons.lock_reset_outlined,
                   isPassword: true,
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: AppSpacing.xxxl),
 
                 // Sign Up Button
                 BlocBuilder<AuthBloc, AuthState>(
                   builder: (context, state) {
-                    final isLoading = state is AuthLoading;
-                    return SizedBox(
-                      height: 58,
-                      child: ElevatedButton(
-                        onPressed: isLoading ? null : _onSignUpPressed,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.black,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: isLoading
-                            ? const SizedBox(
-                                height: 24,
-                                width: 24,
-                                child: CircularProgressIndicator(
-                                  color: Colors.black,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text(
-                                'CREATE ACCOUNT',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.2,
-                                  fontSize: 14,
-                                ),
-                              ),
-                      ),
+                    return PrimaryButton(
+                      label: 'CREATE ACCOUNT',
+                      isLoading: state is AuthLoading,
+                      onPressed: _onSignUpPressed,
                     );
                   },
                 ),
                 
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xl),
                 
                 // Footer link back to Login
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('Already have an account? ', style: TextStyle(color: Colors.grey)),
+                    const Text('Already have an account? ', style: TextStyle(color: AppColors.textSecondary)),
                     GestureDetector(
                       onTap: () => Navigator.pop(context),
                       child: const Text(
                         'Log In',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: AppText.label,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: AppSpacing.xxxl),
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildTextField({
-    required String label,
-    required String hint,
-    required TextEditingController controller,
-    required IconData icon,
-    bool isPassword = false,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          obscureText: isPassword,
-          keyboardType: keyboardType,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: Colors.white24, fontSize: 14),
-            prefixIcon: Icon(icon, color: Colors.white54, size: 20),
-            filled: true,
-            fillColor: const Color(0xFF161616), // Deep charcoal grey
-            contentPadding: const EdgeInsets.symmetric(vertical: 18),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(color: Colors.white10, width: 1),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(color: Colors.white24, width: 1),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

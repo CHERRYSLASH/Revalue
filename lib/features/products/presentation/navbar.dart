@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'feed_screen.dart';
 import 'product_screen.dart';
 import 'profile_screen.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_dimens.dart';
+import '../../../theme/app_text.dart';
 
 class MainNavigationShell extends StatefulWidget {
   const MainNavigationShell({super.key});
@@ -17,7 +20,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     const FeedScreen(),         
     const ProductScreen(),    
     const ProfileScreen(),     
-    const Center(child: Text('Settings Page', style: TextStyle(color: Colors.white))),
+    const Center(child: Text('Settings Page', style: AppText.body)),
   ];
 
   @override
@@ -28,11 +31,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       bottomNavigationBar: SafeArea(
         child: Container(
           height: 64,
-          margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.lg),
           decoration: BoxDecoration(
-            color: const Color(0xFF121212),
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: Colors.grey.shade900, width: 1),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -55,8 +58,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       onTap: () => setState(() => _currentIndex = index),
       child: Icon(
         icon,
-        color: isSelected ? Colors.white : Colors.grey.shade600,
-        size: 26,
+        color: isSelected ? AppColors.primary : AppColors.textSecondary,
+        size: AppSizes.iconLg,
       ),
     );
   }
@@ -69,10 +72,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         width: 44,
         height: 44,
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: AppColors.primary,
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.add, color: Colors.black, size: 24),
+        child: const Icon(Icons.add, color: AppColors.onPrimary, size: AppSizes.iconLg),
       ),
     );
   }

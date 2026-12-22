@@ -5,6 +5,9 @@ import '../../cart/presentation/cart_screen.dart';
 import '../blocs/feed_bloc.dart';
 
 import '../blocs/feed_state.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_dimens.dart';
+import '../../../theme/app_text.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -25,16 +28,13 @@ class _FeedScreenState extends State<FeedScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.notifications_none_outlined, size: 24),
+          icon: const Icon(Icons.notifications_none_outlined, size: AppSizes.iconLg),
           onPressed: () {},
         ),
-        title: const Text(
-          'Feed',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 0.5),
-        ),
+        title: const Text('Feed'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.shopping_cart_outlined, size: 24),
+            icon: const Icon(Icons.shopping_cart_outlined, size: AppSizes.iconLg),
             onPressed: () {
               Navigator.push(
                 context,
@@ -44,18 +44,18 @@ class _FeedScreenState extends State<FeedScreen> {
               );
             },
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.sm),
         ],
       ),
     
       body: BlocBuilder<FeedBloc, FeedState>(
         builder: (context, state) {
           if (state is FeedLoading) {
-            return const Center(child: CircularProgressIndicator(color: Colors.white));
+            return const Center(child: CircularProgressIndicator());
           }
           
           if (state is FeedError) {
-            return Center(child: Text(state.message, style: const TextStyle(color: Colors.red)));
+            return Center(child: Text(state.message, style: AppText.body.copyWith(color: AppColors.error)));
           }
 
      
@@ -64,15 +64,15 @@ class _FeedScreenState extends State<FeedScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   ...state.posts.map((post) => _buildFeedPost(context, post)),
-                  const SizedBox(height: 100), // Padding for the bottom navbar
+                  const SizedBox(height: AppSpacing.navBarClearance),
                 ],
               ),
             );
           }
 
-          return const Center(child: Text("Waiting for data...", style: TextStyle(color: Colors.grey)));
+          return const Center(child: Text("Waiting for data...", style: AppText.bodySecondary));
         },
       ),
     );
@@ -80,11 +80,11 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _buildFeedPost(BuildContext context, dynamic post) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), // Added vertical margin for spacing
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm), // Added vertical margin for spacing
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: const Color(0xFF121212), 
-        borderRadius: BorderRadius.circular(24),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,28 +93,28 @@ class _FeedScreenState extends State<FeedScreen> {
             children: [
               CircleAvatar(
                 radius: 18,
-                backgroundColor: Colors.grey.shade800,
-                child: const Text('CM', style: TextStyle(fontSize: 12, color: Colors.white)),
+                backgroundColor: AppColors.faint,
+                child: Text('CM', style: AppText.caption.copyWith(color: AppColors.textPrimary)),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Chris Madison', // Replace with post.authorName
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    style: AppText.label,
                   ),
                   Text(
                     '@madchris', // Replace with post.authorHandle
-                    style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                    style: AppText.caption,
                   ),
                 ],
               ),
               const Spacer(),
-              const Icon(Icons.more_horiz, color: Colors.grey),
+              const Icon(Icons.more_horiz, color: AppColors.textSecondary),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
 
           AspectRatio(
             aspectRatio: 0.9, 
@@ -123,15 +123,11 @@ class _FeedScreenState extends State<FeedScreen> {
                 Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1C1C1E),
-                    borderRadius: BorderRadius.circular(20),
+                    color: AppColors.surfaceHigh,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Center(
-                    child: Icon(
-                      Icons.checkroom_outlined, 
-                      size: 80, 
-                      color: Colors.white.withOpacity(0.05)
-                    ),
+                  child: const Center(
+                    child: Icon(Icons.checkroom_outlined, size: 80, color: AppColors.faint),
                   ),
                 ),
                 
@@ -141,21 +137,21 @@ class _FeedScreenState extends State<FeedScreen> {
                 Positioned(bottom: 120, left: 80, child: _buildOutfitTag('Sneakers')),
 
                 Positioned(
-                  bottom: 16,
-                  left: 16,
+                  bottom: AppSpacing.lg,
+                  left: AppSpacing.lg,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.6),
-                      borderRadius: BorderRadius.circular(20),
+                      color: AppColors.scrim,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.local_mall_outlined, size: 14, color: Colors.white),
-                        const SizedBox(width: 6),
+                        const Icon(Icons.local_mall_outlined, size: AppSizes.iconSm, color: AppColors.textPrimary),
+                        const SizedBox(width: AppSpacing.sm),
                         Text(
                           'View items in this look',
-                          style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 11, fontWeight: FontWeight.w500),
+                          style: AppText.caption.copyWith(color: AppColors.textPrimary),
                         ),
                       ],
                     ),
@@ -164,31 +160,31 @@ class _FeedScreenState extends State<FeedScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
 
           Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.favorite_border, size: 22),
+                icon: const Icon(Icons.favorite_border, size: AppSizes.iconLg),
                 constraints: const BoxConstraints(),
-                padding: const EdgeInsets.only(right: 16),
+                padding: const EdgeInsets.only(right: AppSpacing.lg),
                 onPressed: () {},
               ),
               IconButton(
-                icon: const Icon(Icons.chat_bubble_outline, size: 21),
+                icon: const Icon(Icons.chat_bubble_outline, size: AppSizes.iconLg),
                 constraints: const BoxConstraints(),
-                padding: const EdgeInsets.only(right: 16),
+                padding: const EdgeInsets.only(right: AppSpacing.lg),
                 onPressed: () {},
               ),
               IconButton(
-                icon: const Icon(Icons.send_outlined, size: 21),
+                icon: const Icon(Icons.send_outlined, size: AppSizes.iconLg),
                 constraints: const BoxConstraints(),
                 padding: EdgeInsets.zero,
                 onPressed: () {},
               ),
               const Spacer(),
               IconButton(
-                icon: const Icon(Icons.bookmark_border, size: 22),
+                icon: const Icon(Icons.bookmark_border, size: AppSizes.iconLg),
                 constraints: const BoxConstraints(),
                 padding: EdgeInsets.zero,
                 onPressed: () {},
@@ -202,11 +198,11 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _buildOutfitTag(String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.4),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.15), width: 0.5),
+        color: AppColors.scrim,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.faint, width: 0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -214,12 +210,12 @@ class _FeedScreenState extends State<FeedScreen> {
           Container(
             width: 5,
             height: 5,
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: AppColors.textPrimary, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.sm),
           Text(
             text,
-            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500),
+            style: AppText.caption.copyWith(color: AppColors.textPrimary),
           ),
         ],
       ),
