@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
-import '../../products/presentation/navbar.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
@@ -56,11 +55,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthAuthenticated) {
-            // This clears the navigation stack so the user can't "back" into the login page
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => const MainNavigationShell()),
-              (route) => false,
-            );
+            // The first screen, in main.dart, now shows the app. It must stay, as it also handles log out.
+            Navigator.of(context).popUntil((route) => route.isFirst);
           }
           if (state is AuthError) {
             showAppMessage(context, state.message, status: AppColors.error);

@@ -5,14 +5,16 @@ import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
 import '../../auth/blocs/auth_bloc.dart';
 import '../../auth/blocs/auth_event.dart';
+import '../../auth/blocs/auth_state.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  static const _name = 'Chereub Rajesh';
-
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthBloc>().state;
+    final name = auth is AuthAuthenticated ? auth.name : '';
+
     return SafeArea(
       minimum: const EdgeInsets.all(AppSpacing.xl),
       child: CustomScrollView(
@@ -26,14 +28,16 @@ class ProfileScreen extends StatelessWidget {
                   radius: 88,
                   backgroundColor: AppColors.surface,
                   foregroundColor: AppColors.textPrimary,
-                  child: Text(
-                    _name[0],
-                    style: AppText.display.copyWith(fontSize: 72, fontWeight: FontWeight.w300),
-                    textScaler: TextScaler.noScaling,
-                  ),
+                  child: name.isEmpty
+                      ? const Icon(Icons.person_outline, size: 72)
+                      : Text(
+                          name.characters.first.toUpperCase(),
+                          style: AppText.display.copyWith(fontSize: 72, fontWeight: FontWeight.w300),
+                          textScaler: TextScaler.noScaling,
+                        ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                const Text(_name, style: AppText.display, textAlign: TextAlign.center),
+                Text(name, style: AppText.display, textAlign: TextAlign.center),
                 const SizedBox(height: AppSpacing.xl),
                 const Spacer(flex: 2),
                 SizedBox(

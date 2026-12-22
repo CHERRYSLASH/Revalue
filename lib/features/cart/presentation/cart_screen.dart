@@ -170,6 +170,7 @@ class CartScreen extends StatelessWidget {
                 label: 'Place order',
                 onPressed: () {
                   // Simulate Checkout Success
+                  context.read<CartBloc>().add(ClearCart());
                   showAppMessage(context, 'Order placed', status: AppColors.success);
                   Navigator.pop(context); // Return to previous screen
                 },

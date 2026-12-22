@@ -202,6 +202,23 @@ void main() {
     expect(find.text('My Dream Rack'), findsOneWidget);
   });
 
+  testWidgets('placing an order empties the cart', (tester) async {
+    await _showShell(tester);
+    await tester.tap(find.byTooltip('Rack'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ItemCard).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Cart'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Place order'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Dream Rack'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart is empty'), findsOneWidget);
+  });
+
   testWidgets('the bottom bar fits a small phone, and names every icon', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;

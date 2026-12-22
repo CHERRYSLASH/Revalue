@@ -20,7 +20,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await Future.delayed(const Duration(milliseconds: 800));
 
       if (token != null && token.isNotEmpty) {
-        emit(AuthAuthenticated()); // VIP pass found!
+        emit(AuthAuthenticated(_nameIn(token))); // VIP pass found!
       } else {
         emit(AuthUnauthenticated()); // No pass, go to login.
       }
@@ -48,7 +48,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('jwt_token', token);
           
-          emit(AuthAuthenticated());
+          emit(AuthAuthenticated(_nameIn(token)));
         } else {
           final error = jsonDecode(response.body);
           emit(AuthError(error['detail'] ?? 'Login failed'));
@@ -83,7 +83,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('jwt_token', token);
           
-          emit(AuthAuthenticated());
+          emit(AuthAuthenticated(_nameIn(token)));
         } else {
           final error = jsonDecode(response.body);
           emit(AuthError(error['detail'] ?? 'Sign up failed'));
@@ -103,5 +103,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       
       emit(AuthUnauthenticated());
     });
+  }
+}
+
+/// The user's name, which the server puts in the login token.
+///
+/// Only for display: the app cannot check that the token is genuine.
+String _nameIn(String token) {
+  try {
+    final claims = utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1])));
+    return (jsonDecode(claims)['name'] as String).trim();
+  } catch (_) {
+    return '';
   }
 }
