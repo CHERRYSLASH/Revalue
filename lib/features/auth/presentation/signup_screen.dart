@@ -53,12 +53,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: AppSizes.iconMd),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthAuthenticated) {
@@ -72,93 +66,76 @@ class _SignUpScreenState extends State<SignUpScreen> {
             showAppMessage(context, state.message, status: AppColors.error);
           }
         },
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: AppSpacing.lg),
-                const Text(
-                  'Join Revalue',
-                  style: AppText.headline,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  MediaQuery.paddingOf(context).top + AppSpacing.xxl,
+                  AppSpacing.xl,
+                  AppSpacing.xl,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                const Text(
-                  'Create an account to start building your dream rack.',
-                  style: AppText.bodySecondary,
-                ),
-                const SizedBox(height: AppSpacing.xxxl),
-
-                // Name Input
-                AppTextField(
-                  label: 'Full Name',
-                  hint: 'Enter your name',
-                  controller: _nameController,
-                  icon: Icons.person_outline,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-
-                // Email Input
-                AppTextField(
-                  label: 'Email',
-                  hint: 'Enter your email',
-                  controller: _emailController,
-                  icon: Icons.email_outlined,
-                  keyboardType: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-
-                // Password Input
-                AppTextField(
-                  label: 'Password',
-                  hint: 'Create a password',
-                  controller: _passwordController,
-                  icon: Icons.lock_outline,
-                  isPassword: true,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-
-                // Confirm Password Input
-                AppTextField(
-                  label: 'Confirm Password',
-                  hint: 'Repeat your password',
-                  controller: _confirmPasswordController,
-                  icon: Icons.lock_reset_outlined,
-                  isPassword: true,
-                ),
-                const SizedBox(height: AppSpacing.xxxl),
-
-                // Sign Up Button
-                BlocBuilder<AuthBloc, AuthState>(
-                  builder: (context, state) {
-                    return PrimaryButton(
-                      label: 'CREATE ACCOUNT',
-                      isLoading: state is AuthLoading,
-                      onPressed: _onSignUpPressed,
-                    );
-                  },
-                ),
-                
-                const SizedBox(height: AppSpacing.xl),
-                
-                // Footer link back to Login
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Already have an account? ', style: TextStyle(color: AppColors.textSecondary)),
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: const Text(
-                        'Log In',
-                        style: AppText.label,
-                      ),
+                    const Text('Join Revalue', style: AppText.display),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Create an account to start building your dream rack.',
+                      style: AppText.body.copyWith(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    AppTextField(
+                      label: 'Full name',
+                      hint: 'Enter your name',
+                      controller: _nameController,
+                      icon: Icons.person_outline,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      label: 'Email',
+                      hint: 'Enter your email',
+                      controller: _emailController,
+                      icon: Icons.email_outlined,
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      label: 'Password',
+                      hint: 'Create a password',
+                      controller: _passwordController,
+                      icon: Icons.lock_outline,
+                      isPassword: true,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      label: 'Confirm password',
+                      hint: 'Repeat your password',
+                      controller: _confirmPasswordController,
+                      icon: Icons.lock_reset_outlined,
+                      isPassword: true,
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    BlocBuilder<AuthBloc, AuthState>(
+                      builder: (context, state) {
+                        return PrimaryButton(
+                          label: 'Create account',
+                          isLoading: state is AuthLoading,
+                          onPressed: _onSignUpPressed,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Already have an account? Log in'),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xxxl),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

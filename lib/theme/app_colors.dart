@@ -1,28 +1,25 @@
 import 'package:flutter/material.dart';
 
+/// The app is always dark. Color comes from the clothes: see `photo_tint.dart`.
 abstract final class AppColors {
-  // Surfaces, darkest to lightest.
-  static const background = Color(0xFF0A0A0A);
-  static const surface = Color(0xFF121212);
-  static const surfaceHigh = Color(0xFF1E1E1E);
+  static const background = Color(0xFF07090B);
 
-  static const border = Colors.white10;
+  /// Inputs, the bottom bar, the toggle and the cart summary.
+  static const surface = Color(0xFF161B20);
 
-  /// Decoration only: too low contrast for text or meaningful icons.
-  static const faint = Colors.white24;
+  /// Messages, which can appear on top of [surface].
+  static const surfaceHigh = Color(0xFF2A3138);
 
-  /// Behind labels that sit on top of photos.
-  static const scrim = Color(0x99000000);
-
-  static const primary = Colors.white;
-  static const onPrimary = Colors.black;
+  /// The selected tab or side of the toggle.
+  static const selected = Color(0xFF454A4E);
 
   static const textPrimary = Colors.white;
-  static const textSecondary = Color(0xFF9E9E9E);
+  static const textSecondary = Color(0xFFD5DDE3);
+  static const primary = Colors.white;
+  static const onPrimary = Color(0xFF07090B);
 
-  static const error = Color(0xFFFF5252);
-  static const success = Color(0xFF4CAF50);
-
-  /// Text on top of [error] or [success].
-  static const onStatus = Colors.black;
+  /// Placeholder icons. Too low contrast for text.
+  static const outline = Color(0xFF7A858E);
+  static const error = Color(0xFFFF9A8F);
+  static const success = Color(0xFF8BE0B4);
 }

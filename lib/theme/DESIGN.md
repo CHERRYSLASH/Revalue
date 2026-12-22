@@ -1,50 +1,57 @@
 # Revalue design system
 
-Near-black and quiet, so the clothes are the brightest thing on screen. White marks the one main action. Shapes are soft and rounded. Color appears only to report an error or a success.
+Revalue sells second-hand clothes to students. It should feel dark, futuristic and smooth.
 
-Dark theme only, system font. The Dart files in this folder hold the real values; if this page disagrees with them, the code is right.
+One idea carries the look: **color comes only from the clothes.** Screens are plain near-black, controls are grey and white, and each item card takes its tint from its own photo. Do not add an accent color, or a photo behind a whole screen.
+
+The approved mockups: https://claude.ai/artifact/3sNSxW93NynPhHxRdUSDEi ("Chosen design" page, private to the owner).
+
+The Dart files in this folder hold the real values; if this page disagrees with them, the code is right.
 
 | File | What it holds |
 |---|---|
-| `app_colors.dart` | Colors |
+| `app_colors.dart` | Fixed colors |
+| `photo_tint.dart` | The color a card takes from its photo |
 | `app_text.dart` | Text styles |
-| `app_dimens.dart` | Spacing, corner radii, control and icon sizes |
+| `app_dimens.dart` | Spacing, corners, sizes |
 | `app_theme.dart` | `appTheme`, which styles Flutter's own widgets |
-| `app_widgets.dart` | `AppTextField`, `PrimaryButton`, `showAppMessage` |
+| `app_widgets.dart` | Shared pieces listed under Components |
 
 ## Colors (`AppColors`)
 
+The app is always dark, whatever the phone's setting.
+
 | Token | Value | Use for |
 |---|---|---|
-| `background` | `#0A0A0A` | Screens, app bar |
-| `surface` | `#121212` | Cards, bottom bar |
-| `surfaceHigh` | `#1E1E1E` | Inputs, image placeholders, toggle track, messages |
-| `border` | white 10% | Input and bottom bar outlines |
-| `faint` | white 24% | Decoration: placeholder icons, chip outlines, avatar fill |
-| `scrim` | black 60% | Behind labels on photos |
-| `primary` / `onPrimary` | white / black | Main action and selected state / text on it |
-| `textPrimary` | white | Main text and icons |
-| `textSecondary` | `#9E9E9E` | Supporting text, hints, inactive icons, focused input outline |
-| `error` | `#FF5252` | Errors, validation, destructive actions |
-| `success` | `#4CAF50` | Completed actions |
-| `onStatus` | black | Text on `error` or `success` |
+| `background` | `#07090B` | Every screen |
+| `surface` | `#161B20` | Inputs, bottom bar, toggle, cart summary, cards until their photo loads |
+| `surfaceHigh` | `#2A3138` | Messages |
+| `selected` | `#454A4E` | Selected tab, selected side of the toggle |
+| `textPrimary` | white | Text and icons |
+| `textSecondary` | `#D5DDE3` | Supporting text, hints, inactive icons |
+| `primary` / `onPrimary` | white / `#07090B` | The main button |
+| `outline` | `#7A858E` | Placeholder icons only |
+| `error` | `#FF9A8F` | Errors, log out |
+| `success` | `#8BE0B4` | Item added, order placed, savings |
 
-**Contrast:** text needs at least 4.5:1 against its background. `test/widget_test.dart` checks these pairs. Never use `faint` or `border` for text or for an icon that carries meaning.
+**Tints:** wrap a card in `PhotoTint`. It finds the photo's main color and darkens it until `textSecondary` reaches 4.5:1 on it. Photos with little color, such as a white shirt on a white wall, give a grey card.
+
+**Contrast:** text needs at least 4.5:1 and placeholder icons 3:1. `test/widget_test.dart` checks the tokens and the tints.
 
 ## Text (`AppText`)
 
-| Token | Size / weight | Use for |
-|---|---|---|
-| `wordmark` | 32 / 900, wide spacing | The REVALUE name only |
-| `headline` | 32 / 700 | The heading of a full-page form |
-| `title` | 18 / 700 | App bar titles, profile name |
-| `body` | 16 / 400 | Reading text |
-| `bodySecondary` | 16 / 400, grey | Subtitles, hints, empty states |
-| `label` | 14 / 600 | Item names, prices, field labels, messages |
-| `button` | 14 / 700, spaced | Buttons and toggles, written in CAPITALS |
-| `caption` | 12 / 400, grey | Handles, chips, photo tags |
+**Lexend** throughout, bundled in `assets/fonts/` under the Open Font License.
 
-To change a color: `AppText.caption.copyWith(color: AppColors.textPrimary)`.
+| Token | Size, weight | Use for |
+|---|---|---|
+| `display` | 32, 400 | Logo, form headings, profile name, cart total |
+| `title` | 28, 400 | Screen titles |
+| `heading` | 18, 500 | Section headings, large item names, prices |
+| `body` | 16, 400 | Reading text, inputs, buttons, messages |
+| `label` | 14, 500 | Item names, tabs, field labels |
+| `caption` | 13, 300 | Item details, sellers, handles |
+
+Styles carry no color, so they inherit it. For another color: `AppText.caption.copyWith(color: AppColors.textSecondary)`.
 
 ## Spacing, corners, sizes
 
@@ -52,36 +59,47 @@ To change a color: `AppText.caption.copyWith(color: AppColors.textPrimary)`.
 |---|---|---|---|---|---|---|---|
 | px | 4 | 8 | 12 | 16 | 24 | 32 | 48 |
 
-- **Side padding:** `xl` for forms and checkout, `lg` for lists, grids and the feed.
-- **`navBarClearance` (100):** leave this at the bottom of tab screens, because the bottom bar floats over content.
-- **`AppRadius`:** `md` 16 for buttons, inputs, images and messages; `lg` 24 for cards; `pill` for chips, photo tags, the toggle and the bottom bar.
-- **`AppSizes`:** buttons and inputs are `controlHeight` 56 high. Icons are 16 (inside a tag), 20 (in fields, back, remove) or 24 (app bar, bottom bar, post actions).
-- Image dimensions and large illustration icons (50, 80) are set where they are used.
+- **Side padding:** `xl` for forms and the feed, `md` for the rack and cart.
+- **Corners (`AppRadius`):** `thumbnail` 14, `control` 18 for buttons, inputs and messages, `card` 24, `large` 32. The bottom bar and toggle are fully round.
+- **Main buttons are 58 high.** Anything tappable is at least 48, except bottom bar icons on phones narrower than about 360.
+- No shadows and no outlines, except the white outline on a focused input.
 
 ## Components
 
 | Component | Rule |
 |---|---|
-| Main button | `PrimaryButton`. One per screen, full width. Pass `isLoading` while waiting. |
-| Destructive button | `OutlinedButton` with `error` text and outline, as on the profile screen. |
-| Input | `AppTextField`. Always has a visible label, a hint and an icon. |
-| Message | `showAppMessage`. Neutral by default; `status` for `error` or `success`. |
-| Card | `surface`, radius `lg`, padding `lg`, no shadow. |
-| Chip | `faint` outline, no fill, `pill`, `caption` text. |
-| Photo tag | `scrim` fill, `pill`, `caption` text in `textPrimary`. |
-| Toggle | `surfaceHigh` track; selected side is `primary` with `onPrimary` text. |
-| Bottom bar | `surface`, `border` outline, `pill`. Selected icon `primary`, the rest `textSecondary`. |
-| Missing image | `surfaceHigh` with a `faint` icon. |
+| `ItemCard` | An item on the rack. `large` fills the width and adds the seller and original price. Tapping adds it to the cart. In `features/products/presentation/`. |
+| `ItemRow` | An item under an outfit in the feed. Tapping adds it to the cart. |
+| Rack | One large card, then a row of three small ones, repeated. Only large cards with large text or on very small phones. |
+| `ItemPhoto` | Every item or outfit photo. Shows a hanger while loading or when missing. |
+| `FadeOut` | Melts a photo into its tinted card. |
+| `PhotoGlow` | Faint glow behind the feed photo. Nowhere else: blur is slow on older phones. |
+| `ItemPrice` | The price, with the original price crossed out when it was higher. |
+| `PrimaryButton` | One per screen, white, full width. Pass `isLoading` while waiting. |
+| Destructive button | `ElevatedButton` with `surface` fill and `error` text. |
+| `AppTextField` | Always a visible label, a hint and an icon. |
+| `showAppMessage` | Pass the `error` or `success` color as `status` to add a dot. |
+| Bottom bar | Floats over the screen. The current tab shows its name; the others show only an icon, with the name as tooltip and screen reader label. |
 
-Chip, photo tag and toggle live in the one screen that uses them. Move one to `app_widgets.dart` when a second screen needs it.
+Screens scroll behind the bottom bar, so give lists `MediaQuery.paddingOf(context).bottom` as extra bottom padding.
+
+## Item details
+
+`Product.details` builds the line "Size M, like new". Show what is known and leave out what is not; never invent a value. Conditions: New with tags, Like new, Good, Well loved.
+
+## Words
+
+- Sentence case everywhere, including buttons: "Log in", not "LOG IN".
+- A button says what happens: "Place order", then "Order placed".
+- An empty screen says what to do next.
 
 ## Changing the system
 
-- In screens, use tokens, not `Color(0x...)`, `Colors.*` or raw font sizes. `Colors.transparent` is fine.
-- Add a token only when no existing one fits, and add it to the table here.
-- A new text color or background also goes into the contrast test.
+- In screens, use tokens, not `Color(0x...)` or raw colors.
+- Add a token only when none fits, with a row in the table above and a contrast check.
+- Check new screens with the phone's text size turned up.
 
 ## Known gaps
 
-- Bottom bar icons, the cart's remove icon and the sign-up screen's "Log In" link are smaller than the recommended 48 px touch target.
-- Bottom bar icons have no labels for screen readers.
+- Selling, settings and the Looks tab have no content yet.
+- Comment, share and save buttons do nothing yet.

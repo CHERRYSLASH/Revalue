@@ -38,7 +38,7 @@ void main() {
     await _withRefusingServer(tester, requests, () async {
       await tester.enterText(find.byType(TextField).first, 'ana@x.com ');
       await tester.enterText(find.byType(TextField).last, 'secret123 ');
-      await tester.tap(find.text('LOG IN'));
+      await tester.tap(find.text('Log in'));
       await _settle(tester);
     });
 
@@ -50,14 +50,16 @@ void main() {
 
   testWidgets('a failed sign-up shows its error once', (tester) async {
     await _withRefusingServer(tester, [], () async {
-      await tester.tap(find.textContaining('Sign Up'));
+      await tester.ensureVisible(find.textContaining('Sign up'));
+      await tester.pump();
+      await tester.tap(find.textContaining('Sign up'));
       await _settle(tester);
       for (final (i, text) in ['Ana', 'ana@x.com', 'secret123', 'secret123'].indexed) {
         await tester.enterText(find.byType(TextField).at(i), text);
       }
-      await tester.ensureVisible(find.text('CREATE ACCOUNT'));
+      await tester.ensureVisible(find.text('Create account'));
       await tester.pump();
-      await tester.tap(find.text('CREATE ACCOUNT'));
+      await tester.tap(find.text('Create account'));
       await _settle(tester);
       expect(find.text('Refused'), findsOneWidget);
 

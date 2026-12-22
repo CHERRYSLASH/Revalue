@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'features/auth/blocs/auth_bloc.dart';
 import 'features/auth/blocs/auth_state.dart';
@@ -49,6 +50,8 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false, // Hides the annoying "DEBUG" banner
         
         theme: appTheme,
+        // Light status bar icons, also on screens without an app bar.
+        builder: (context, child) => AnnotatedRegion(value: SystemUiOverlayStyle.light, child: child!),
         
         home: BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {

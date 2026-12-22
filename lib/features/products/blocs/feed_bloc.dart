@@ -41,60 +41,66 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     });
   }
 
+  // Sample posts. The tagged items are copies of real products, so they match in the cart.
   List<FeedPost> _getMockFeed() {
     return [
       FeedPost(
         id: 'post_1',
-        authorName: 'Chris Madison',
-        authorHandle: '@madchris',
-        authorInitials: 'CM',
-        postImageUrl: 'https://via.placeholder.com/400x500',
-        likes: 1240,
-        taggedProducts: [
-          Product(
-            id: 'p1', 
-            name: 'Fleece Oversized Hoodie', 
-            description: 'A cozy, premium fleece hoodie perfect for winter layering.', // ADDED
-            price: 24.99, 
-            stock: 50, // ADDED
-            imageUrl: ''
-          ),
-          Product(
-            id: 'p2', 
-            name: 'Cotton Chinos', 
-            description: 'Relaxed fit cotton chinos for everyday wear.', // ADDED
-            price: 17.99, 
-            stock: 30, // ADDED
-            imageUrl: ''
-          ),
-          Product(
-            id: 'p3', 
-            name: 'Sneakers', 
-            description: 'Classic low-top street sneakers.', // ADDED
-            price: 27.99, 
-            stock: 15, // ADDED
-            imageUrl: ''
-          ),
-        ],
-      ),
-      FeedPost(
-        id: 'post_2',
         authorName: 'Jane Irish',
         authorHandle: '@janeirish',
         authorInitials: 'JI',
-        postImageUrl: 'https://via.placeholder.com/400x500', 
+        postImageUrl: _denimJacket.imageUrl,
         likes: 892,
-        taggedProducts: [
-          Product(
-            id: 'p4', 
-            name: 'Vintage Graphic Tee', 
-            description: 'Washed graphic tee with distressed edges.', // ADDED
-            price: 110.59, 
-            stock: 5, // ADDED
-            imageUrl: ''
-          ),
-        ],
+        taggedProducts: [_denimJacket, _graphicTee],
+      ),
+      FeedPost(
+        id: 'post_2',
+        authorName: 'Chris Madison',
+        authorHandle: '@madchris',
+        authorInitials: 'CM',
+        postImageUrl: _joggers.imageUrl,
+        likes: 1240,
+        taggedProducts: [_joggers],
       ),
     ];
   }
 }
+
+final _denimJacket = Product(
+  id: '1',
+  name: 'Oversized Denim Jacket',
+  description: 'Vintage wash, 100% cotton, durable fit.',
+  price: 89.99,
+  stock: 20,
+  imageUrl: 'https://images.unsplash.com/photo-1577660002965-04865592fc60?q=80&w=600&auto=format&fit=crop',
+  size: 'L',
+  condition: 'Good',
+  originalPrice: 140,
+  sellerName: 'Maya',
+);
+
+final _joggers = Product(
+  id: '2',
+  name: 'Tech-Fleece Joggers',
+  description: 'Breathable fabric with moisture-wicking technology.',
+  price: 55,
+  stock: 35,
+  imageUrl: 'https://images.unsplash.com/photo-1762575910569-46971cd69df3?q=80&w=600&auto=format&fit=crop',
+  size: 'M',
+  condition: 'Like new',
+  originalPrice: 90,
+  sellerName: 'Arjun',
+);
+
+final _graphicTee = Product(
+  id: '4',
+  name: 'Graphic Heavyweight Tee',
+  description: 'Premium heavyweight cotton with screen-printed design.',
+  price: 35,
+  stock: 50,
+  imageUrl: 'https://images.unsplash.com/photo-1627225793904-a2f900a6e4cf?q=80&w=600&auto=format&fit=crop',
+  size: 'XL',
+  condition: 'New with tags',
+  originalPrice: 50,
+  sellerName: 'Maya',
+);

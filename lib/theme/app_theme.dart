@@ -3,32 +3,30 @@ import 'app_colors.dart';
 import 'app_dimens.dart';
 import 'app_text.dart';
 
-final _controlShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md));
-
-OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      borderSide: BorderSide(color: color),
-    );
-
-// Button, title and snackbar styles replace Flutter's default instead of merging
-// with it, so the platform font has to be added here.
-final _platformText = ThemeData(brightness: Brightness.dark).textTheme.bodyMedium!;
-final _buttonText = _platformText.merge(AppText.button);
+final _controlShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.control));
 
 final appTheme = ThemeData(
+  fontFamily: AppText.font,
   colorScheme: const ColorScheme.dark(
     primary: AppColors.primary,
     onPrimary: AppColors.onPrimary,
-    secondary: AppColors.textSecondary,
-    surface: AppColors.surface,
+    secondary: AppColors.primary,
+    onSecondary: AppColors.onPrimary,
     error: AppColors.error,
+    onError: AppColors.onPrimary,
+    surface: AppColors.surface,
+    onSurface: AppColors.textPrimary,
+    onSurfaceVariant: AppColors.textSecondary,
+    outline: AppColors.outline,
   ),
   scaffoldBackgroundColor: AppColors.background,
   appBarTheme: AppBarTheme(
     backgroundColor: AppColors.background,
-    elevation: 0,
-    centerTitle: true,
-    titleTextStyle: _platformText.merge(AppText.title),
+    foregroundColor: AppColors.textPrimary,
+    scrolledUnderElevation: 0,
+    centerTitle: false,
+    toolbarHeight: 64,
+    titleTextStyle: AppText.title.copyWith(color: AppColors.textPrimary),
   ),
   elevatedButtonTheme: ElevatedButtonThemeData(
     style: ElevatedButton.styleFrom(
@@ -37,29 +35,35 @@ final appTheme = ThemeData(
       elevation: 0,
       minimumSize: const Size(0, AppSizes.controlHeight),
       shape: _controlShape,
-      textStyle: _buttonText,
+      textStyle: AppText.body.copyWith(fontWeight: FontWeight.w500),
     ),
   ),
-  outlinedButtonTheme: OutlinedButtonThemeData(
-    style: OutlinedButton.styleFrom(
-      minimumSize: const Size(0, AppSizes.controlHeight),
-      shape: _controlShape,
-      textStyle: _buttonText,
+  textButtonTheme: TextButtonThemeData(
+    style: TextButton.styleFrom(
+      foregroundColor: AppColors.textPrimary,
+      textStyle: AppText.label.copyWith(fontWeight: FontWeight.w400),
     ),
   ),
   inputDecorationTheme: InputDecorationThemeData(
     filled: true,
-    fillColor: AppColors.surfaceHigh,
-    hintStyle: AppText.bodySecondary,
+    fillColor: AppColors.surface,
+    hintStyle: AppText.body.copyWith(color: AppColors.textSecondary),
     prefixIconColor: AppColors.textSecondary,
     contentPadding: const EdgeInsets.all(AppSpacing.lg),
-    enabledBorder: _inputBorder(AppColors.border),
-    focusedBorder: _inputBorder(AppColors.textSecondary),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.control),
+      borderSide: BorderSide.none,
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.control),
+      borderSide: const BorderSide(color: AppColors.primary, width: 2),
+    ),
   ),
   snackBarTheme: SnackBarThemeData(
     behavior: SnackBarBehavior.floating,
+    elevation: 0,
     backgroundColor: AppColors.surfaceHigh,
-    contentTextStyle: _platformText.merge(AppText.label),
+    contentTextStyle: AppText.body.copyWith(fontSize: 15, color: AppColors.textPrimary),
     shape: _controlShape,
   ),
 );

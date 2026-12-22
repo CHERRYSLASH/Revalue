@@ -1,12 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../blocs/cart_bloc.dart';
-import '../blocs/cart_state.dart';
-import '../blocs/cart_event.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/app_widgets.dart';
+import '../../../theme/photo_tint.dart';
+import '../../products/presentation/navbar.dart';
+import '../blocs/cart_bloc.dart';
+import '../blocs/cart_event.dart';
+import '../blocs/cart_state.dart';
+import '../data/cart_item_model.dart';
+
+/// Opens the cart.
+class CartButton extends StatelessWidget {
+  const CartButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      icon: const Icon(Icons.shopping_bag_outlined),
+      tooltip: 'Cart',
+      onPressed: () async {
+        final goToRack = await Navigator.push<bool>(
+          context,
+          MaterialPageRoute(builder: (context) => const CartScreen()),
+        );
+        if (goToRack == true && context.mounted) MainNavigationShell.showRack(context);
+      },
+    );
+  }
+}
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -14,152 +37,146 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: AppSizes.iconMd),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Check the look'),
-      ),
+      appBar: AppBar(title: const Text('Your cart'), titleSpacing: 0),
       body: BlocBuilder<CartBloc, CartState>(
         builder: (context, state) {
-          if (state is CartInitial || (state is CartUpdated && state.items.isEmpty)) {
-            return const Center(
-              child: Text('Your rack is empty.', style: AppText.bodySecondary),
+          if (state is! CartUpdated || state.items.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.checkroom, size: 112, color: AppColors.textSecondary),
+                    const SizedBox(height: AppSpacing.sm),
+                    const Text('Your cart is empty', style: AppText.title, textAlign: TextAlign.center),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Tap an item on your rack to add it.',
+                      textAlign: TextAlign.center,
+                      style: AppText.body.copyWith(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    PrimaryButton(label: 'Go to my rack', onPressed: () => Navigator.pop(context, true)),
+                  ],
+                ),
+              ),
             );
           }
 
-          if (state is CartUpdated) {
-            return Column(
-              children: [
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    itemCount: state.items.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.xl),
-                    itemBuilder: (context, index) {
-                      final item = state.items[index];
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Dark Image Placeholder (Falls back gracefully if no image)
-                          Container(
-                            width: 80,
-                            height: 90,
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceHigh,
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: item.product.imageUrl.isNotEmpty
-                                ? Image.network(
-                                    item.product.imageUrl,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(Icons.image, color: AppColors.faint),
-                                  )
-                                : const Icon(Icons.image, color: AppColors.faint),
-                          ),
-                          const SizedBox(width: AppSpacing.lg),
-                          
-                          // Details Column
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        item.product.name,
-                                        style: AppText.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    // Delete Option
-                                    GestureDetector(
-                                      onTap: () {
-                                        context.read<CartBloc>().add(RemoveProductFromCart(item.product));
-                                      },
-                                      child: const Icon(Icons.close, color: AppColors.textSecondary, size: AppSizes.iconMd),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                
-                                // Size and Color Chips
-                                Row(
-                                  children: [
-                                    _buildChip('Size: M'), // Hardcoded for UI aesthetic
-                                    const SizedBox(width: AppSpacing.sm),
-                                    _buildChip('Color: Black'),
-                                  ],
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                
-                                // Price
-                                Text(
-                                  '\$${item.product.price.toStringAsFixed(2)}',
-                                  style: AppText.label,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
+          return Column(
+            children: [
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.lg),
+                  itemCount: state.items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) => _buildItem(context, state.items[index]),
                 ),
-                
-                // Bottom Checkout Bar
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.lg),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Total: \$${state.grandTotal.toStringAsFixed(2)}',
-                          style: AppText.label.copyWith(color: AppColors.textSecondary),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        PrimaryButton(
-                          label: 'PLACE ORDER',
-                          onPressed: () {
-                            // Simulate Checkout Success
-                            showAppMessage(
-                              context,
-                              'Order placed successfully! 📦',
-                              status: AppColors.success,
-                            );
-                            Navigator.pop(context); // Return to previous screen
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              ],
-            );
-          }
-          return const SizedBox.shrink();
+              ),
+              _buildSummary(context, state),
+            ],
+          );
         },
       ),
     );
   }
 
+  Widget _buildItem(BuildContext context, CartItem item) {
+    final product = item.product;
+    final seller = product.sellerName;
+    final secondary = AppText.caption.copyWith(color: AppColors.textSecondary);
 
-  Widget _buildChip(String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.faint),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+    return PhotoTint(
+      url: product.imageUrl,
+      builder: (context, tint) => ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          color: tint,
+          constraints: const BoxConstraints(minHeight: 136),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 122,
+                child: FadeOut(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  child: ItemPhoto(product.imageUrl),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(130, AppSpacing.lg, AppSpacing.sm, AppSpacing.xs),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      item.quantity > 1 ? '${product.name} x${item.quantity}' : product.name,
+                      style: AppText.label.copyWith(fontSize: 15),
+                    ),
+                    if (product.details.isNotEmpty) Text(product.details, style: secondary),
+                    if (seller != null) Text('From $seller', style: secondary),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ItemPrice(price: product.price, originalPrice: product.originalPrice),
+                        TextButton(
+                          onPressed: () => context.read<CartBloc>().add(RemoveProductFromCart(product)),
+                          child: Text('Remove', semanticsLabel: 'Remove ${product.name}'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      child: Text(
-        label,
-        style: AppText.caption,
+    );
+  }
+
+  Widget _buildSummary(BuildContext context, CartUpdated state) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.large)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text('Total', style: AppText.heading.copyWith(fontWeight: FontWeight.w400))),
+                  Text(formatPrice(state.grandTotal), style: AppText.display),
+                ],
+              ),
+              if (state.savings > 0)
+                Text(
+                  'You save ${formatPrice(state.savings)} compared with buying new',
+                  style: AppText.label.copyWith(color: AppColors.success, fontWeight: FontWeight.w400),
+                ),
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryButton(
+                label: 'Place order',
+                onPressed: () {
+                  // Simulate Checkout Success
+                  showAppMessage(context, 'Order placed', status: AppColors.success);
+                  Navigator.pop(context); // Return to previous screen
+                },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

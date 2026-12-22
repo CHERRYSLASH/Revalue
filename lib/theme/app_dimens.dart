@@ -6,20 +6,25 @@ abstract final class AppSpacing {
   static const xl = 24.0;
   static const xxl = 32.0;
   static const xxxl = 48.0;
-
-  /// Bottom space that keeps content clear of the floating bottom bar.
-  static const navBarClearance = 100.0;
 }
 
 abstract final class AppRadius {
-  static const md = 16.0;
-  static const lg = 24.0;
-  static const pill = 999.0;
+  /// Small photos in a list.
+  static const thumbnail = 14.0;
+
+  /// Buttons, inputs and messages.
+  static const control = 18.0;
+
+  /// Small item cards and cart rows.
+  static const card = 24.0;
+
+  /// Large item cards, feed photos and the cart summary.
+  static const large = 32.0;
 }
 
 abstract final class AppSizes {
-  static const controlHeight = 56.0;
-  static const iconSm = 16.0;
+  static const controlHeight = 58.0;
+  static const barItem = 52.0;
   static const iconMd = 20.0;
   static const iconLg = 24.0;
 }

@@ -9,4 +9,6 @@ class CartUpdated extends CartState {
   final double grandTotal;
 
   CartUpdated({required this.items, required this.grandTotal});
+
+  double get savings => items.fold(0, (sum, item) => sum + item.product.saving * item.quantity);
 }
