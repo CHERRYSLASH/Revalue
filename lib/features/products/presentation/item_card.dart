@@ -146,7 +146,7 @@ class ItemCardRow extends StatelessWidget {
   }
 }
 
-/// An item as a plain row, for the list under an outfit. Tapping it opens the item's page.
+/// An item as a plain row, for under its photo in the feed. Tapping it opens the item's page.
 class ItemRow extends StatelessWidget {
   final Product product;
 
@@ -163,11 +163,6 @@ class ItemRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 6),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.thumbnail),
-                  child: SizedBox(width: 48, height: 56, child: ItemPhoto(product.imageUrl)),
-                ),
-                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

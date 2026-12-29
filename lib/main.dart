@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,18 +6,22 @@ import 'features/auth/blocs/auth_bloc.dart';
 import 'features/auth/blocs/auth_state.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/products/blocs/product_bloc.dart';
-import 'features/products/blocs/product_event.dart'; // If you want to load on startup
+import 'features/products/blocs/product_event.dart';
 import 'features/deals/blocs/deals_cubit.dart';
-import 'features/products/blocs/feed_bloc.dart';
 import 'features/products/data/product_data_source.dart';
 import 'features/products/domain/product_repository.dart';
 
 import 'features/products/presentation/navbar.dart';
-import 'features/products/blocs/feed_event.dart';
 import 'features/auth/blocs/auth_event.dart';
+import 'server.dart';
 import 'theme/app_theme.dart';
 
 void main() {
+  // Passwords and chats must never be sent unencrypted.
+  if (kReleaseMode && !serverUrl.startsWith('https://')) {
+    throw StateError('Release builds need --dart-define=SERVER_URL=https://...');
+  }
+
   final remoteDataSource = ProductRemoteDataSource();
   final repository = ProductRepository(remoteDataSource: remoteDataSource);
 
@@ -34,7 +39,7 @@ class MyApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider<ProductBloc>(
-          create: (context) => ProductBloc(repository: repository)..add(LoadProducts()),
+          create: (context) => ProductBloc(repository: repository),
         ),
         BlocProvider<DealsCubit>(
           create: (context) {
@@ -42,7 +47,6 @@ class MyApp extends StatelessWidget {
             return DealsCubit(repository.remoteDataSource, onChanged: () => products.add(LoadProducts()));
           },
         ),
-        BlocProvider<FeedBloc>(create: (context) => FeedBloc()..add(LoadFeedPosts())),
         BlocProvider<AuthBloc>(
           create: (context) {
             final auth = AuthBloc()..add(AuthCheckRequested());
@@ -55,6 +59,7 @@ class MyApp extends StatelessWidget {
         listenWhen: (before, after) => (before is AuthAuthenticated) != (after is AuthAuthenticated),
         listener: (context, state) {
           if (state is AuthAuthenticated) {
+            context.read<ProductBloc>().add(LoadProducts());
             context.read<DealsCubit>().load();
           } else {
             context.read<DealsCubit>().clear();

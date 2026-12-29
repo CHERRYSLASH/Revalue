@@ -6,11 +6,5 @@ class ProductRepository {
 
   ProductRepository({required this.remoteDataSource});
 
-  Future<List<Product>> getProducts() async {
-    try {
-      return await remoteDataSource.fetchProducts();
-    } catch (e) {
-      throw Exception('Repository error: $e');
-    }
-  }
+  Future<List<Product>> getProducts() => remoteDataSource.fetchProducts();
 }

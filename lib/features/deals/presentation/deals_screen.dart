@@ -172,6 +172,7 @@ class _DealsScreenState extends State<DealsScreen> with BusyState {
     if (deal.isWaiting) {
       return _buildCard(product, AppColors.waiting, 'Waiting for $person', [
         ('Cancel request', false, () => _act(cancel)),
+        if (deal.hasMessages) _chat(deal, isSelling: false),
       ]);
     }
     if (deal.isAccepted) {
@@ -207,6 +208,7 @@ class _DealsScreenState extends State<DealsScreen> with BusyState {
       return _buildCard(product, AppColors.waiting, '$person wants to buy this', [
         ('Accept', true, () => _act(answer(true), done: 'Reserved for $person')),
         ('Decline', false, () => _act(answer(false))),
+        if (deal.hasMessages) _chat(deal, isSelling: true),
       ]);
     }
     if (!deal.isAccepted) {
@@ -297,10 +299,11 @@ class _DealsScreenState extends State<DealsScreen> with BusyState {
                         Text(formatPrice(product.price), style: AppText.heading.copyWith(fontSize: 17)),
                         StatusLine(statusColor, status),
                         if (ItemCardRow.fits(context))
-                          Row(
-                            spacing: AppSpacing.sm,
-                            children: [for (final button in buttons) Expanded(child: button)],
-                          )
+                          for (var i = 0; i < buttons.length; i += 2)
+                            Row(
+                              spacing: AppSpacing.sm,
+                              children: [for (final button in buttons.skip(i).take(2)) Expanded(child: button)],
+                            )
                         else
                           ...buttons,
                       ],

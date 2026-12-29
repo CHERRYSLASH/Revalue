@@ -48,12 +48,24 @@ class _VerifyScreenState extends State<VerifyScreen> {
   final _code = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    // Tapping a box would otherwise put the invisible cursor somewhere among the digits.
+    _code.addListener(() {
+      final end = TextSelection.collapsed(offset: _code.text.length);
+      if (_code.selection.start != end.start || _code.selection.end != end.end) _code.selection = end;
+    });
+  }
+
+  @override
   void dispose() {
     _code.dispose();
     super.dispose();
   }
 
   void _confirm() {
+    // The keyboard's Done key also works while the button is off.
+    if (context.read<AuthBloc>().state is AuthLoading) return;
     if (_code.text.length < _length) {
       showAppMessage(context, 'Enter all $_length digits', status: AppColors.error);
       return;
@@ -68,7 +80,10 @@ class _VerifyScreenState extends State<VerifyScreen> {
       // Success is handled by the screen below, with continueWithCode.
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
-          if (state is AuthError) showAppMessage(context, state.message, status: AppColors.error);
+          if (state is AuthError) {
+            _code.clear();
+            showAppMessage(context, state.message, status: AppColors.error);
+          }
           if (state is AuthCodeSent) {
             _code.clear();
             showAppMessage(context, 'New code sent', status: AppColors.success);

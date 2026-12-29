@@ -18,12 +18,21 @@ class DealsCubit extends Cubit<DealsState> {
 
   DealsCubit(this.dataSource, {required this.onChanged}) : super(const DealsState());
 
+  int _started = 0;
+  int _shown = 0;
+
+  /// Replies can arrive in another order than they were asked for, or after logging out.
   Future<void> load() async {
+    final request = ++_started;
+    DealsState next;
     try {
-      emit(DealsState(deals: await dataSource.fetchDeals(), isLoaded: true));
+      next = DealsState(deals: await dataSource.fetchDeals(), isLoaded: true);
     } catch (e) {
-      emit(DealsState(deals: state.deals, isLoaded: state.isLoaded, error: '$e'));
+      next = DealsState(deals: state.deals, isLoaded: state.isLoaded, error: '$e');
     }
+    if (request < _shown) return;
+    _shown = request;
+    emit(next);
   }
 
   /// Runs [action], then refreshes. Throws if the server refuses.
@@ -37,5 +46,9 @@ class DealsCubit extends Cubit<DealsState> {
     }
   }
 
-  void clear() => emit(const DealsState());
+  void clear() {
+    // Replies that are still on their way belong to the user who logged out.
+    _shown = ++_started;
+    emit(const DealsState());
+  }
 }

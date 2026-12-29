@@ -47,48 +47,52 @@ class _ResetScreenState extends State<ResetScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(),
-      body: BlocConsumer<AuthBloc, AuthState>(
-        listener: (context, state) => continueWithCode(context, state, isReset: true),
-        builder: (context, state) => SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text('Reset your password', style: AppText.display),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'We will email you a code to confirm it is you.',
-                style: AppText.body.copyWith(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppTextField(
-                label: 'College email',
-                hint: 'Enter your college email',
-                controller: _email,
-                icon: Icons.email_outlined,
-                keyboardType: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              AppTextField(
-                label: 'New password',
-                hint: 'At least 8 characters',
-                controller: _password,
-                icon: Icons.lock_outline,
-                isPassword: true,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              AppTextField(
-                label: 'Confirm new password',
-                hint: 'Repeat your new password',
-                controller: _confirmPassword,
-                icon: Icons.lock_reset_outlined,
-                isPassword: true,
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              PrimaryButton(label: 'Send code', isLoading: state is AuthLoading, onPressed: _sendCode),
-            ],
+    return PopScope(
+      // Only this screen opens the one for the code.
+      canPop: context.watch<AuthBloc>().state is! AuthLoading,
+      child: Scaffold(
+        appBar: AppBar(),
+        body: BlocConsumer<AuthBloc, AuthState>(
+          listener: (context, state) => continueWithCode(context, state, isReset: true),
+          builder: (context, state) => SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('Reset your password', style: AppText.display),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'We will email you a code to confirm it is you.',
+                  style: AppText.body.copyWith(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                AppTextField(
+                  label: 'College email',
+                  hint: 'Enter your college email',
+                  controller: _email,
+                  icon: Icons.email_outlined,
+                  keyboardType: TextInputType.emailAddress,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppTextField(
+                  label: 'New password',
+                  hint: 'At least 8 characters',
+                  controller: _password,
+                  icon: Icons.lock_outline,
+                  isPassword: true,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppTextField(
+                  label: 'Confirm new password',
+                  hint: 'Repeat your new password',
+                  controller: _confirmPassword,
+                  icon: Icons.lock_reset_outlined,
+                  isPassword: true,
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                PrimaryButton(label: 'Send code', isLoading: state is AuthLoading, onPressed: _sendCode),
+              ],
+            ),
           ),
         ),
       ),

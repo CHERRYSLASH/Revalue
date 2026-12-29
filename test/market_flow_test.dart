@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -52,6 +53,10 @@ class _Server {
 
   /// When set, every request that needs a login gets this answer.
   http.Response? refusal;
+  var productsFail = false;
+
+  /// Requests for which this returns a future wait for it.
+  Future<void>? Function(http.Request request)? hold;
 
   Future<http.Response> handle(http.Request request) async {
     List<Object?> requests(Map<int, String> from, String person) => [
@@ -66,8 +71,13 @@ class _Server {
             },
         ];
 
+    await hold?.call(request);
     final path = request.url.path;
-    if (request.method == 'GET' && path == '/api/products') return http.Response(jsonEncode([...items.values]), 200);
+    if (request.method == 'GET' && path == '/api/products') {
+      if (productsFail) throw http.ClientException('offline');
+      final shown = [for (final item in items.values) if (item['status'] != 'sold') item];
+      return http.Response(jsonEncode(shown.reversed.toList()), 200);
+    }
     expect(request.headers['Authorization'], 'Bearer $_token');
     if (refusal != null) return refusal!;
 
@@ -494,6 +504,207 @@ void main() {
       expect('name="photos"'.allMatches(sent), hasLength(3));
       expect(sent, isNot(contains('name="size"')), reason: 'M was tapped twice, which clears it');
       expect(sent, isNot(contains('name="original_price"')));
+    });
+  });
+
+  testWidgets('the feed shows the newest item of each student, and no samples', (tester) async {
+    final server = _Server();
+    server.items[3] = {'id': 3, 'name': 'Wool coat', 'price': 2000, 'seller_id': 3, 'seller_name': 'Maya', 'seller_sold': 1};
+    server.items[4] = {'id': 4, 'name': 'Sample tee', 'price': 35, 'seller_name': 'Leo'};
+    server.items[5] = {'id': 5, 'name': 'Taken hat', 'price': 90, 'seller_id': 8, 'seller_name': 'Ira', 'status': 'reserved'};
+    tester.view.physicalSize = const Size(400, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _withApp(tester, server, () async {
+      expect(find.text('Wool coat'), findsOneWidget);
+      expect(find.text('Maya'), findsOneWidget);
+      expect(find.text('1 item sold'), findsOneWidget);
+      expect(find.text('Linen shirt'), findsOneWidget);
+      for (final hidden in ['Denim jacket', 'Sample tee', 'Taken hat', 'Oversized Denim Jacket']) {
+        expect(find.text(hidden), findsNothing);
+      }
+      await _tap(tester, find.text('Wool coat'));
+      expect(find.text('Request to buy'), findsOneWidget);
+    });
+  });
+
+  testWidgets('an empty feed says what to do, and keeps the deals within reach', (tester) async {
+    final server = _Server()..items.clear();
+    await _withApp(tester, server, () async {
+      expect(find.textContaining('Nothing here yet'), findsOneWidget);
+      expect(find.byTooltip('Your deals'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a failed refresh keeps the items on the screen', (tester) async {
+    final server = _Server();
+    await _withApp(tester, server, () async {
+      await _tap(tester, find.byTooltip('Rack'));
+      server.productsFail = true;
+      await _tap(tester, find.byTooltip('Rack'));
+      expect(find.widgetWithText(ItemCard, 'Denim jacket'), findsOneWidget);
+    });
+  });
+
+  testWidgets('items that never loaded show a readable error', (tester) async {
+    final server = _Server()..productsFail = true;
+    await _withApp(tester, server, () async {
+      expect(find.text('Could not reach Revalue. Check your connection and try again.'), findsOneWidget);
+      server.productsFail = false;
+      await _tap(tester, find.byTooltip('Feed'));
+      expect(find.text('Linen shirt'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the profile gets the newest sale statuses', (tester) async {
+    final server = _Server()..selling[2] = 'accepted';
+    server.items[2]!['status'] = 'reserved';
+    await _withApp(tester, server, () async {
+      server.selling.clear();
+      server.items[2]!['status'] = 'for_sale';
+      await _tap(tester, find.byTooltip('Profile'));
+      await _tap(tester, find.text('Linen shirt'));
+      expect(find.text('Remove item'), findsOneWidget);
+    });
+  });
+
+  testWidgets('an open item page notices that the item was sold', (tester) async {
+    final server = _Server()..buying[1] = 'accepted';
+    server.items[1]!['status'] = 'reserved';
+    await _withApp(tester, server, () async {
+      await _tap(tester, find.byTooltip('Your deals').first);
+      await _tap(tester, find.text('Buying'));
+      await _tap(tester, find.text('Denim jacket'));
+      server.items[1]!['status'] = 'sold';
+      await _tap(tester, find.byTooltip('Save'));
+      expect(find.text('You bought this').hitTestable(), findsOneWidget);
+      expect(find.text('Cancel request'), findsNothing);
+    });
+  });
+
+  testWidgets('an open item page notices that the item is gone', (tester) async {
+    final server = _Server();
+    await _withApp(tester, server, () async {
+      await _tap(tester, find.byTooltip('Rack'));
+      await _tap(tester, find.widgetWithText(ItemCard, 'Denim jacket'));
+      server.items.remove(1);
+      server.refusal = http.Response('{"detail":"This item is no longer for sale"}', 404);
+      await _tap(tester, find.text('Request to buy'));
+      expect(find.text('No longer available'), findsOneWidget);
+      expect(find.text('Request to buy'), findsNothing);
+      expect(find.byTooltip('Save'), findsNothing);
+    });
+  });
+
+  testWidgets('leaving while an item is being removed does not close the page below', (tester) async {
+    final server = _Server();
+    final reply = Completer<void>();
+    server.hold = (request) => request.method == 'DELETE' ? reply.future : null;
+    await _withApp(tester, server, () async {
+      await _tap(tester, find.byTooltip('Profile'));
+      await _tap(tester, find.text('Linen shirt'));
+      await _tap(tester, find.text('Remove item'));
+      await _tap(tester, find.text('Remove'));
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pump();
+      reply.complete();
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Profile').hitTestable(), findsOneWidget);
+    });
+  });
+
+  testWidgets('the sell form stays open while it uploads, and reads pasted prices', (tester) async {
+    final server = _Server();
+    final reply = Completer<void>();
+    server.hold = (request) => request.method == 'POST' ? reply.future : null;
+    await _withApp(tester, server, () async {
+      tester.state<NavigatorState>(find.byType(Navigator)).push(
+            MaterialPageRoute(builder: (_) => SellScreen(pickPhotos: (_, _) async => [XFile.fromData(_photo)])),
+          );
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Add photo'));
+      await _tap(tester, find.text('Choose from your photos'));
+      await tester.enterText(find.byType(TextField).at(0), 'Scarf');
+      await tester.enterText(find.byType(TextField).at(1), 'Rs. 1,499.00');
+      await tester.enterText(find.byType(TextField).at(2), '2499.50');
+      await _tap(tester, find.text('Good'));
+
+      await tester.tap(find.text('List item'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(SellScreen), findsOneWidget);
+      expect(find.text('Your item is still being listed'), findsOneWidget);
+
+      reply.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(SellScreen), findsNothing);
+      expect(find.byTooltip('Profile').hitTestable(), findsOneWidget);
+      expect(server.posted.single, contains('\r\n\r\n1499\r\n'));
+      expect(server.posted.single, contains('\r\n\r\n2499.5\r\n'));
+    });
+  });
+
+  testWidgets('a chat recovers when one request never gets an answer', (tester) async {
+    final server = _Server()..buying[1] = 'accepted';
+    server.items[1]!['status'] = 'reserved';
+    await _withApp(tester, server, () async {
+      await _tap(tester, find.byTooltip('Your deals').first);
+      await _tap(tester, find.text('Buying'));
+      await _tap(tester, find.text('Chat'));
+      server.hold = (request) {
+        if (!request.url.path.contains('chats')) return null;
+        server.hold = null;
+        return Completer<void>().future;
+      };
+      await tester.pump(const Duration(seconds: 3));
+      server.theySay('Are you there?');
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(seconds: 3));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Are you there?').hitTestable(), findsOneWidget);
+    });
+  });
+
+  testWidgets('messages can be read while a new request waits', (tester) async {
+    final server = _Server()
+      ..buying[1] = 'waiting'
+      ..selling[2] = 'waiting';
+    server.theySay('Hello!');
+    await _withApp(tester, server, () async {
+      await _tap(tester, find.byTooltip('Your deals').first);
+      expect(find.text('Accept'), findsOneWidget);
+      expect(find.text('Chat (1 new)'), findsOneWidget);
+      await _tap(tester, find.text('Buying'));
+      expect(find.text('Cancel request'), findsOneWidget);
+      await _tap(tester, find.text('Chat (1 new)'));
+      expect(find.text('Hello!').hitTestable(), findsOneWidget);
+      expect(find.text('Not reserved yet'), findsOneWidget);
+    });
+  });
+
+  testWidgets('an open chat notices a sale and a cancelled reservation', (tester) async {
+    final server = _Server()..buying[1] = 'accepted';
+    server.items[1]!['status'] = 'reserved';
+    server.theySay('Hello!');
+    await _withApp(tester, server, () async {
+      await _tap(tester, find.byTooltip('Your deals').first);
+      await _tap(tester, find.text('Chat (1 new)'));
+      expect(find.text('Reserved for you'), findsOneWidget);
+      server.items[1]!['status'] = 'sold';
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(seconds: 3));
+      }
+      expect(find.text('You bought this'), findsOneWidget);
+
+      server.items[1]!['status'] = 'for_sale';
+      server.buying[1] = 'declined';
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('This chat is closed'), findsOneWidget);
+      expect(find.text('No longer reserved'), findsOneWidget);
     });
   });
 }

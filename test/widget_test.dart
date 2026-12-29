@@ -1,11 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:revalue/features/auth/blocs/auth_bloc.dart';
-import 'package:revalue/features/products/blocs/feed_bloc.dart';
-import 'package:revalue/features/products/blocs/feed_event.dart';
 import 'package:revalue/features/products/blocs/product_bloc.dart';
 import 'package:revalue/features/products/blocs/product_event.dart';
 import 'package:revalue/features/products/data/product_data_source.dart';
@@ -50,6 +49,16 @@ class _Products extends ProductRemoteDataSource {
   Future<Deals> fetchDeals() async => const Deals();
 }
 
+class _SlowDeals extends ProductRemoteDataSource {
+  final replies = <Completer<Deals>>[];
+
+  @override
+  Future<Deals> fetchDeals() {
+    replies.add(Completer());
+    return replies.last.future;
+  }
+}
+
 /// Shows the signed-in app with [count] products.
 Future<void> _showShell(WidgetTester tester, {int count = 6}) async {
   final source = _Products(count);
@@ -58,7 +67,6 @@ Future<void> _showShell(WidgetTester tester, {int count = 6}) async {
       providers: [
         BlocProvider(create: (_) => AuthBloc()),
         BlocProvider(create: (_) => DealsCubit(source, onChanged: () {})),
-        BlocProvider(create: (_) => FeedBloc()..add(LoadFeedPosts())),
         BlocProvider(
           create: (_) => ProductBloc(repository: ProductRepository(remoteDataSource: source))
             ..add(LoadProducts()),
@@ -175,6 +183,39 @@ void main() {
     for (final MapEntry(key: price, value: text) in shown.entries) {
       expect(formatPrice(price), text);
     }
+  });
+
+  test('text is limited the way the server counts it', () {
+    TextEditingValue type(String before, String after) =>
+        maxLength(5).formatEditUpdate(TextEditingValue(text: before), TextEditingValue(text: after));
+
+    expect(type('', 'abcde').text, 'abcde');
+    expect(type('', 'abcdefg').text, 'abcde');
+    expect(type('abcde', 'abXcde').text, 'abcde', reason: 'the last letter is not pushed out');
+    // Each of these is one visible character, but two for the server.
+    expect(type('', 'किकिकि').text, 'किकि');
+    expect(type('', '👍🏽👍🏽👍🏽').text, '👍🏽👍🏽');
+  });
+
+  test('late replies do not bring back older deals, or those of someone who logged out', () async {
+    final source = _SlowDeals();
+    final cubit = DealsCubit(source, onChanged: () {});
+    final old = Deals(saved: [_product()]);
+
+    cubit
+      ..load()
+      ..load();
+    source.replies[1].complete(const Deals());
+    source.replies[0].complete(old);
+    await pumpEventQueue();
+    expect((cubit.state.isLoaded, cubit.state.deals.saved.length), (true, 0));
+
+    cubit
+      ..load()
+      ..clear();
+    source.replies[2].complete(old);
+    await pumpEventQueue();
+    expect((cubit.state.isLoaded, cubit.state.deals.saved.length), (false, 0));
   });
 
   testWidgets('the original price shows only when it was higher', (tester) async {

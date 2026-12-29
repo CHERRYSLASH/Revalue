@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_dimens.dart';
@@ -57,10 +56,13 @@ class _ChatScreenState extends State<ChatScreen> with BusyState {
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(_interval, (_) {
+    _timer = Timer.periodic(_interval, (timer) {
       final state = WidgetsBinding.instance.lifecycleState;
       // Not while the phone is locked or another app is open.
-      if (state == null || state == AppLifecycleState.resumed) _load();
+      if (state != null && state != AppLifecycleState.resumed) return;
+      _load();
+      // The item may have been sold, which the chat itself does not tell.
+      if (timer.tick % 5 == 0) context.read<DealsCubit>().load();
     });
   }
 
@@ -78,6 +80,7 @@ class _ChatScreenState extends State<ChatScreen> with BusyState {
     try {
       final update = await _source.fetchChat(widget.deal.id, after: _messages.lastOrNull?.id ?? 0);
       if (!mounted) return;
+      if (update.canSend != (_isLoaded ? _canSend : widget.deal.isAccepted)) context.read<DealsCubit>().load();
       setState(() {
         _messages.addAll(update.messages);
         _canSend = update.canSend;
@@ -134,16 +137,20 @@ class _ChatScreenState extends State<ChatScreen> with BusyState {
   Future<void> _end(Future<void> Function(ProductRemoteDataSource source) action, String done) async {
     if (!await run(() => context.read<DealsCubit>().run(action)) || !mounted) return;
     showAppMessage(context, done);
-    Navigator.pop(context);
+    closePage(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final deals = context.watch<DealsCubit>().state.deals;
     // The newest version, as it may have been sold or cancelled since.
-    final deal = (widget.isSelling ? deals.selling : deals.buying)
-        .firstWhere((other) => other.id == widget.deal.id, orElse: () => widget.deal);
-    final canCancel = deal.isAccepted && !deal.product.isSold;
+    final newest = (widget.isSelling ? deals.selling : deals.buying)
+        .where((other) => other.id == widget.deal.id)
+        .firstOrNull;
+    final deal = newest ?? widget.deal;
+    // The server leaves out requests that ended without any messages.
+    final isAccepted = newest?.isAccepted ?? false;
+    final canCancel = isAccepted && !deal.product.isSold;
 
     return PhotoTint(
       url: deal.product.imageUrl,
@@ -174,7 +181,7 @@ class _ChatScreenState extends State<ChatScreen> with BusyState {
         ),
         body: Column(
           children: [
-            _buildItem(deal, tint),
+            _buildItem(deal, tint, isAccepted: isAccepted),
             Expanded(child: _buildMessages(tint)),
             _buildBottom(),
           ],
@@ -183,19 +190,21 @@ class _ChatScreenState extends State<ChatScreen> with BusyState {
     );
   }
 
-  Widget _buildItem(Deal deal, Color tint) {
+  Widget _buildItem(Deal deal, Color tint, {required bool isAccepted}) {
     final product = deal.product;
     final price = Text(formatPrice(product.price), style: AppText.heading.copyWith(fontSize: 17));
     // Beside the name, unless that leaves too little room for it.
     final priceBeside = ItemCardRow.fits(context);
-    final status = deal.isAccepted
+    final status = isAccepted
         ? switch ((product.isSold, widget.isSelling)) {
             (true, true) => 'Sold to $_person',
             (true, false) => 'You bought this',
             (false, true) => 'Reserved for $_person',
             (false, false) => 'Reserved for you',
           }
-        : 'No longer reserved';
+        : deal.isWaiting
+            ? 'Not reserved yet'
+            : 'No longer reserved';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -334,7 +343,7 @@ class _ChatScreenState extends State<ChatScreen> with BusyState {
                     minLines: 1,
                     maxLines: 4,
                     textCapitalization: TextCapitalization.sentences,
-                    inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+                    inputFormatters: [maxLength(1000)],
                     decoration: InputDecoration(hintText: 'Message $_person'),
                   ),
                 ),

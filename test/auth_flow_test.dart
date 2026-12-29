@@ -1,12 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:revalue/main.dart';
+import 'package:revalue/features/auth/blocs/auth_bloc.dart';
+import 'package:revalue/features/auth/blocs/auth_state.dart';
 import 'package:revalue/features/products/data/product_data_source.dart';
 import 'package:revalue/features/products/domain/product_repository.dart';
 
@@ -46,7 +49,7 @@ Future<void> _withServer(
 
 final _refused = http.Response('{"detail":"Refused"}', 401);
 
-http.Response _acceptedAs(String name) {
+http.Response _acceptedAs(String? name) {
   final claims = base64Url.encode(utf8.encode(jsonEncode({'sub': 'ana@x.com', 'name': name, 'uid': 1, 'student': true})));
   // Real tokens leave out the padding.
   return http.Response('{"access_token":"header.${claims.replaceAll('=', '')}.signature"}', 200);
@@ -195,5 +198,63 @@ void main() {
 
     expect(find.text('Log out'), findsOneWidget);
     expect(find.text('Chereub Rajesh'), findsNothing);
+  });
+
+  testWidgets('a code is sent once, even with both the button and the keyboard', (tester) async {
+    final requests = <Map>[];
+    await _withServer(tester, _acceptedAs('Ana'), requests, () async {
+      await _signUp(tester);
+      await tester.enterText(find.byType(TextField).last, '123456');
+      await tester.tap(find.text('Confirm'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      expect(requests.where((request) => request['step'] == 'verify'), hasLength(1));
+      expect(find.byTooltip('Profile').hitTestable(), findsOneWidget);
+    });
+  });
+
+  testWidgets('a wrong code is cleared, and typing always continues at the end', (tester) async {
+    await _withServer(tester, _acceptedAs('Ana'), [], () async {
+      await _signUp(tester);
+      await _confirm(tester, '654321');
+      final field = find.byType(TextField).last;
+      final code = tester.widget<TextField>(field).controller!;
+      expect(code.text, isEmpty);
+
+      await tester.enterText(field, '1234');
+      await tester.tapAt(tester.getTopLeft(field) + const Offset(4, 30));
+      await _settle(tester);
+      expect(code.selection, const TextSelection.collapsed(offset: 4));
+    });
+  });
+
+  testWidgets('the sign-up form cannot be left while the code is being sent', (tester) async {
+    await _withServer(tester, _acceptedAs('Ana'), [], () async {
+      await tester.ensureVisible(find.textContaining('Sign up'));
+      await tester.pump();
+      await tester.tap(find.textContaining('Sign up'));
+      await _settle(tester);
+      for (var i = 0; i < 4; i++) {
+        await tester.enterText(find.byType(TextField).at(i), 'ana@x.com');
+      }
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.pump();
+      await tester.tap(find.text('Create account'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.binding.handlePopRoute();
+      await tester.tap(find.text('Already have an account? Log in'), warnIfMissed: false);
+      await _settle(tester);
+      expect(find.text('Check your email').hitTestable(), findsOneWidget);
+    });
+  });
+
+  testWidgets('an account without a name keeps its id', (tester) async {
+    await _withServer(tester, _acceptedAs(null), [], () async {
+      await _signUp(tester);
+      await _confirm(tester, '123456');
+      final auth = tester.element(find.byTooltip('Profile')).read<AuthBloc>().state as AuthAuthenticated;
+      expect((auth.name, auth.userId, auth.isStudent), ('', 1, true));
+    });
   });
 }

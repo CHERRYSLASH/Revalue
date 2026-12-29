@@ -24,6 +24,16 @@ Future<List<XFile>> _pickFromPhone(ImageSource source, int limit) async {
   return picker.pickMultiImage(maxWidth: side, maxHeight: side, limit: limit);
 }
 
+/// Keeps the first amount in what was typed or pasted: "Rs. 1,499.00" becomes "1499.00".
+final _amount = TextInputFormatter.withFunction((before, after) {
+  final text = RegExp(r'\d+(\.\d{0,2})?').stringMatch(after.text.replaceAll(RegExp('[, ]'), '')) ?? '';
+  if (text == after.text && text.split('.').first.length <= 6) return after;
+  if (text.split('.').first.length > 6) return before;
+  return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+});
+
+num? _parseAmount(String text) => num.tryParse(text.replaceFirst(RegExp(r'\.0*$'), ''));
+
 /// The form for selling an item. Closes with `true` once it is listed.
 class SellScreen extends StatefulWidget {
   final PickPhotos pickPhotos;
@@ -79,7 +89,7 @@ class _SellScreenState extends State<SellScreen> {
 
   Future<void> _submit() async {
     final name = _name.text.trim();
-    final price = int.tryParse(_price.text);
+    final price = _parseAmount(_price.text);
     final condition = _condition;
     if (_photos.isEmpty) return _showError('Add at least one photo');
     if (name.isEmpty) return _showError('Give your item a name');
@@ -92,7 +102,7 @@ class _SellScreenState extends State<SellScreen> {
       await products.repository.remoteDataSource.addProduct(
         name: name,
         price: price,
-        originalPrice: int.tryParse(_originalPrice.text),
+        originalPrice: _parseAmount(_originalPrice.text),
         size: _size,
         condition: condition,
         description: _description.text.trim(),
@@ -101,7 +111,7 @@ class _SellScreenState extends State<SellScreen> {
       products.add(LoadProducts());
       if (!mounted) return;
       showAppMessage(context, 'Item listed', status: AppColors.success);
-      Navigator.pop(context, true);
+      closePage(context, true);
     } catch (e) {
       if (!mounted) return;
       _showError('$e');
@@ -111,8 +121,17 @@ class _SellScreenState extends State<SellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final digits = [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)];
+    // Leaving would hide whether the item was listed.
+    return PopScope(
+      canPop: !_isSending,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) showAppMessage(context, 'Your item is still being listed');
+      },
+      child: _buildForm(),
+    );
+  }
 
+  Widget _buildForm() {
     return Scaffold(
       appBar: AppBar(title: const Text('Sell an item'), titleSpacing: 0),
       body: SingleChildScrollView(
@@ -126,7 +145,7 @@ class _SellScreenState extends State<SellScreen> {
               label: 'Name',
               hint: 'For example, linen shirt',
               controller: _name,
-              inputFormatters: [LengthLimitingTextInputFormatter(80)],
+              inputFormatters: [maxLength(80)],
             ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -138,7 +157,7 @@ class _SellScreenState extends State<SellScreen> {
                     hint: '0',
                     controller: _price,
                     keyboardType: TextInputType.number,
-                    inputFormatters: digits,
+                    inputFormatters: [_amount],
                   ),
                 ),
                 Expanded(
@@ -147,7 +166,7 @@ class _SellScreenState extends State<SellScreen> {
                     hint: 'Optional',
                     controller: _originalPrice,
                     keyboardType: TextInputType.number,
-                    inputFormatters: digits,
+                    inputFormatters: [_amount],
                   ),
                 ),
               ],
@@ -159,7 +178,7 @@ class _SellScreenState extends State<SellScreen> {
               hint: 'Anything a buyer should know?',
               controller: _description,
               maxLines: 3,
-              inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+              inputFormatters: [maxLength(1000)],
             ),
           ],
         ),

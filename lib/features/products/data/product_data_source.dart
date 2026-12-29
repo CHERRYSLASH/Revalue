@@ -23,23 +23,18 @@ class ProductRemoteDataSource {
   void Function()? onLoginExpired;
 
   Future<List<Product>> fetchProducts() async {
-    final response = await http.get(Uri.parse('$baseUrl/products'));
-
-    if (response.statusCode == 200) {
-      return [for (final json in jsonDecode(response.body) as List) Product.fromJson(json)];
-    } else {
-      throw Exception('Failed to load products. Status: ${response.statusCode}');
-    }
+    final response = await _send(http.Request('GET', Uri.parse('$baseUrl/products')));
+    return [for (final json in jsonDecode(response.body) as List) Product.fromJson(json)];
   }
 
   Future<void> addProduct({
     required String name,
-    required int price,
+    required num price,
     required String condition,
     required List<Uint8List> photos,
     required String description,
     String? size,
-    int? originalPrice,
+    num? originalPrice,
   }) async {
     final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/products'))
       ..fields.addAll({
@@ -53,7 +48,8 @@ class ProductRemoteDataSource {
       ..files.addAll([
         for (final photo in photos) http.MultipartFile.fromBytes('photos', photo, filename: 'photo'),
       ]);
-    await _send(request);
+    // Photos can take a while on a slow connection.
+    await _send(request, limit: const Duration(minutes: 2));
   }
 
   Future<void> removeProduct(String id) =>
@@ -97,14 +93,17 @@ class ProductRemoteDataSource {
           ..body = jsonEncode(body),
       );
 
-  /// Sends [request] as the logged-in user.
-  Future<http.Response> _send(http.BaseRequest request) async {
+  /// Sends [request] as the logged-in user. Gives up after [limit], as a lost connection may never report an error.
+  Future<http.Response> _send(http.BaseRequest request, {Duration limit = const Duration(seconds: 20)}) async {
     final token = (await SharedPreferences.getInstance()).getString('jwt_token');
     request.headers['Authorization'] = 'Bearer $token';
 
     final http.Response response;
     try {
-      response = await http.Response.fromStream(await request.send());
+      response = await request.send().then(http.Response.fromStream).timeout(
+            limit,
+            onTimeout: () => throw http.ClientException('No answer'),
+          );
     } on http.ClientException {
       throw const ApiException('Could not reach Revalue. Check your connection and try again.');
     }

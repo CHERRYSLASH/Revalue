@@ -260,6 +260,25 @@ Future<T?> askToChoose<T>(BuildContext context, List<(T, IconData?, String)> opt
   );
 }
 
+/// Stops at [max] characters, counted like the server does: one emoji or Hindi letter can be several.
+TextInputFormatter maxLength(int max) => TextInputFormatter.withFunction((before, after) {
+      if (after.text.runes.length <= max) return after;
+      if (before.text.runes.length == max) return before;
+      final kept = StringBuffer();
+      var count = 0;
+      for (final character in after.text.characters) {
+        count += character.runes.length;
+        if (count > max) break;
+        kept.write(character);
+      }
+      return TextEditingValue(text: '$kept', selection: TextSelection.collapsed(offset: kept.length));
+    });
+
+/// Closes the page of [context], unless it is no longer on top: that would close another page.
+void closePage<T>(BuildContext context, [T? result]) {
+  if (ModalRoute.isCurrentOf(context) ?? false) Navigator.pop(context, result);
+}
+
 /// For screens whose buttons wait for the server.
 mixin BusyState<T extends StatefulWidget> on State<T> {
   /// Turn buttons off while this is true, so nothing is sent twice.

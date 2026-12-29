@@ -59,11 +59,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       if (listed != true || !mounted) return;
       // The seller's new item is there.
       index = MainNavigationShell._profileIndex;
-    } else if (index == MainNavigationShell._rackIndex) {
-      // Other students may have listed or removed something.
-      context.read<ProductBloc>().add(LoadProducts());
     }
-    // Someone may have asked for one of the user's items.
+    // Other students may have listed, bought or asked for something.
+    context.read<ProductBloc>().add(LoadProducts());
     context.read<DealsCubit>().load();
     setState(() => _currentIndex = index);
   }

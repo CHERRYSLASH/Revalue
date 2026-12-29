@@ -20,6 +20,7 @@ class Product {
 
   /// How many items the seller has sold.
   final int sellerSold;
+  String get sellerRecord => sellerSold == 1 ? '1 item sold' : '$sellerSold items sold';
 
   /// `for_sale`, `reserved` or `sold`.
   final String status;

@@ -15,7 +15,8 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         final products = await repository.getProducts();
         emit(ProductLoaded(products: products));
       } catch (e) {
-        emit(ProductError(message: e.toString()));
+        // A failed refresh does not hide what is already there.
+        if (state is! ProductLoaded) emit(ProductError(message: '$e'));
       }
     });
   }

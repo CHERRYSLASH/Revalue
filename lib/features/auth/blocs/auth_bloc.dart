@@ -88,7 +88,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         Uri.parse('$baseUrl/$path'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
-      );
+      ).timeout(const Duration(seconds: 30)); // The server sends an email first, which can take 15.
       if (response.statusCode < 300) return emit(await onSuccess(response.body));
 
       final detail = jsonDecode(response.body)['detail'];
@@ -116,7 +116,7 @@ AuthAuthenticated _userIn(String token) {
   try {
     final claims = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))));
     return AuthAuthenticated(
-      (claims['name'] as String).trim(),
+      (claims['name'] as String? ?? '').trim(),
       claims['uid'] as int?,
       isStudent: claims['student'] == true,
     );

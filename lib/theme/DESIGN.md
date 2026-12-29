@@ -71,7 +71,8 @@ Styles carry no color, so they inherit it. For another color: `AppText.caption.c
 |---|---|
 | `ItemCard` | An item on the rack. `large` fills the width and adds the seller and original price. Tapping opens the item's page. In `features/products/presentation/`. |
 | `ItemCardRow` | Small cards side by side: three on the rack, two on the profile. Use large cards when `ItemCardRow.fits` is false. |
-| `ItemRow` | An item under an outfit in the feed. Tapping opens the item's page. |
+| Feed | The newest item of each student: name, photo and an `ItemRow`. Tapping the photo or the row opens the item's page. |
+| `ItemRow` | Name, details and price, under the item's photo in the feed. |
 | Rack | One large card, then a row of three small ones, repeated. Only large cards with large text or on very small phones. |
 | `ItemPhoto` | Every item or outfit photo. Shows a hanger while loading or when missing. |
 | `FadeOut` | Melts a photo into its tinted card. |
@@ -82,7 +83,7 @@ Styles carry no color, so they inherit it. For another color: `AppText.caption.c
 | `InitialAvatar` | A person's initial in a circle. |
 | `PillTabs` | Switches between parts of a screen, as on the rack and in Your deals. |
 | `StatusLine` | A colored dot with a few words about a sale. The words come from `saleStatus`, so every screen says the same. |
-| Deal cards | Photo, name, price, status and up to two buttons, with the main one white. In `features/deals/presentation/`. |
+| Deal cards | Photo, name, price, status and up to three buttons, two in a row, with the main one white. In `features/deals/presentation/`. |
 | `Question` | Asks before something that cannot be undone, or that lets another person down. The safe answer comes first. |
 | `BusyState` | Mixin that turns buttons off while the server works, and shows why if it refuses. |
 | Chat | The user's messages take the item's tint, the other person's are `surface`. The item stays pinned on top. In `features/chat/`. |
@@ -116,4 +117,4 @@ Screens scroll behind the bottom bar, so give lists `MediaQuery.paddingOf(contex
 
 - Settings and the Looks tab are not built yet, and a block cannot be undone in the app.
 - There are no notifications: the number on the bag icon only updates while using the app.
-- Comment and share buttons in the feed do nothing yet.
+- The feed cannot be liked, commented on or shared.

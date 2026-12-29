@@ -44,7 +44,7 @@ class _ItemScreenState extends State<ItemScreen> with BusyState {
     if (!await question.ask(context) || !mounted) return;
     if (!await _act((source) => source.removeProduct(widget.product.id)) || !mounted) return;
     showAppMessage(context, 'Item removed');
-    Navigator.pop(context);
+    closePage(context);
   }
 
   Future<void> _request(String seller) async {
@@ -65,25 +65,39 @@ class _ItemScreenState extends State<ItemScreen> with BusyState {
   Future<bool> _act(Future<void> Function(ProductRemoteDataSource source) action) =>
       run(() => context.read<DealsCubit>().run(action));
 
+  /// The newest version of the item, or null if it is gone. Sold items are only in the user's deals.
+  Product? _newest(ProductState state, Deals deals) {
+    final known = [
+      if (state is ProductLoaded) ...state.products,
+      ...deals.saved,
+      for (final deal in [...deals.buying, ...deals.selling]) deal.product,
+    ].where((other) => other.id == widget.product.id).firstOrNull;
+    if (known == null) return state is ProductLoaded ? null : widget.product;
+    return known.status == 'removed' ? null : known;
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
     final products = context.watch<ProductBloc>().state;
     final deals = context.watch<DealsCubit>().state.deals;
 
-    // The newest version, as it may have been reserved since this page was opened.
-    final product = products is ProductLoaded
-        ? products.products.firstWhere((other) => other.id == widget.product.id, orElse: () => widget.product)
-        : widget.product;
+    final newest = _newest(products, deals);
+    final isGone = newest == null;
+    final product = newest ?? widget.product;
     final isMine = auth is AuthAuthenticated && product.isSoldBy(auth.userId);
     final isSaved = deals.isSaved(product);
-    final status = saleStatus(product, deals, isMine: isMine);
-    final action = _buildAction(
-      product,
-      deals.requestFor(product),
-      deals.reservationOf(product),
-      isMine: isMine,
-    );
+    final status = isGone
+        ? (AppColors.outline, 'No longer available')
+        : saleStatus(product, deals, isMine: isMine);
+    final action = isGone
+        ? null
+        : _buildAction(
+            product,
+            deals.requestFor(product),
+            deals.reservationOf(product),
+            isMine: isMine,
+          );
     final seller = product.sellerName ?? '';
 
     return Scaffold(
@@ -142,7 +156,7 @@ class _ItemScreenState extends State<ItemScreen> with BusyState {
                                   Text(isMine ? 'You' : seller, style: AppText.label.copyWith(fontSize: 15)),
                                   if (product.sellerSold > 0)
                                     Text(
-                                      product.sellerSold == 1 ? '1 item sold' : '${product.sellerSold} items sold',
+                                      product.sellerRecord,
                                       style: AppText.caption.copyWith(color: AppColors.textSecondary),
                                     ),
                                 ],
@@ -165,7 +179,7 @@ class _ItemScreenState extends State<ItemScreen> with BusyState {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _buildRoundButton(Icons.arrow_back, 'Back', () => Navigator.pop(context)),
-                  if (!isMine)
+                  if (!isMine && !isGone)
                     _buildRoundButton(
                       isSaved ? Icons.bookmark : Icons.bookmark_border,
                       isSaved ? 'Remove from saved' : 'Save',

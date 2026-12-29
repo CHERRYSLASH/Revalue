@@ -5,12 +5,13 @@ import '../../../theme/app_dimens.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/app_widgets.dart';
 import '../../deals/presentation/deals_screen.dart';
-import '../blocs/feed_bloc.dart';
-import '../blocs/feed_event.dart';
-import '../blocs/feed_state.dart';
-import '../data/feed_post_model.dart';
+import '../blocs/product_bloc.dart';
+import '../blocs/product_state.dart';
+import '../data/product_model.dart';
 import 'item_card.dart';
+import 'item_screen.dart';
 
+/// The newest item of each student.
 class FeedScreen extends StatelessWidget {
   const FeedScreen({super.key});
 
@@ -18,35 +19,54 @@ class FeedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
-      child: BlocBuilder<FeedBloc, FeedState>(
+      child: BlocBuilder<ProductBloc, ProductState>(
         builder: (context, state) {
-          if (state is FeedLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
+          if (state is ProductError) return _buildNotice(state.message, AppColors.error);
+          if (state is! ProductLoaded) return const Center(child: CircularProgressIndicator());
 
-          if (state is FeedError) {
-            return Center(child: Text(state.message, style: AppText.body.copyWith(color: AppColors.error)));
-          }
+          final sellers = <int?>{};
+          // The server gives the newest first. Sample items have no seller.
+          final items = [
+            for (final product in state.products)
+              if (product.canBeRequested && sellers.add(product.sellerId)) product,
+          ];
+          if (items.isEmpty) return _buildNotice('Nothing here yet. Be the first to sell something.');
 
-          if (state is FeedLoaded) {
-            return ListView.separated(
-              padding: EdgeInsets.only(
-                top: AppSpacing.sm,
-                bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
-              ),
-              itemCount: state.posts.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xxxl),
-              itemBuilder: (context, index) => _buildPost(context, state.posts[index]),
-            );
-          }
-
-          return const SizedBox.shrink();
+          return ListView.separated(
+            padding: EdgeInsets.only(
+              top: AppSpacing.sm,
+              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
+            ),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xxxl),
+            itemBuilder: (context, index) => _buildPost(context, items[index]),
+          );
         },
       ),
     );
   }
 
-  Widget _buildPost(BuildContext context, FeedPost post) {
+  Widget _buildNotice(String text, [Color? color]) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: AppSpacing.sm, right: AppSpacing.md),
+          child: DealsButton(),
+        ),
+        Expanded(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Text(text, textAlign: TextAlign.center, style: AppText.body.copyWith(color: color)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPost(BuildContext context, Product product) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -58,8 +78,12 @@ class FeedScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(post.authorName, style: AppText.heading.copyWith(fontSize: 20, fontWeight: FontWeight.w400)),
-                    Text(post.authorHandle, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                    Text(
+                      product.sellerName ?? '',
+                      style: AppText.heading.copyWith(fontSize: 20, fontWeight: FontWeight.w400),
+                    ),
+                    if (product.sellerSold > 0)
+                      Text(product.sellerRecord, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
                   ],
                 ),
               ),
@@ -70,47 +94,29 @@ class FeedScreen extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: AspectRatio(
-            aspectRatio: 6 / 7,
-            child: Stack(
-              clipBehavior: Clip.none,
-              fit: StackFit.expand,
-              children: [
-                Positioned(left: -10, top: -8, right: -10, bottom: -12, child: PhotoGlow(post.postImageUrl)),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.large),
-                  child: ItemPhoto(post.postImageUrl),
-                ),
-              ],
+          child: GestureDetector(
+            onTap: () => ItemScreen.open(context, product),
+            // The row below already offers this to screen readers.
+            excludeFromSemantics: true,
+            child: AspectRatio(
+              aspectRatio: 6 / 7,
+              child: Stack(
+                clipBehavior: Clip.none,
+                fit: StackFit.expand,
+                children: [
+                  Positioned(left: -10, top: -8, right: -10, bottom: -12, child: PhotoGlow(product.imageUrl)),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.large),
+                    child: ItemPhoto(product.imageUrl),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        Padding(
-          // The buttons bring their own padding, so this lines the icons up with the photo.
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-          child: Row(
-            children: [
-              IconButton(
-                icon: Icon(post.isLikedByMe ? Icons.favorite : Icons.favorite_border),
-                tooltip: post.isLikedByMe ? 'Unlike' : 'Like',
-                onPressed: () => context.read<FeedBloc>().add(ToggleLikePost(post.id)),
-              ),
-              Text('${post.likes}', style: AppText.label.copyWith(fontSize: 15, fontWeight: FontWeight.w400)),
-              const SizedBox(width: AppSpacing.sm),
-              IconButton(icon: const Icon(Icons.chat_bubble_outline), tooltip: 'Comment', onPressed: () {}),
-              IconButton(icon: const Icon(Icons.send_outlined), tooltip: 'Share', onPressed: () {}),
-            ],
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, 6),
-          child: Text('In this look', style: AppText.heading),
-        ),
+        const SizedBox(height: AppSpacing.md),
         // The surrounding Scaffold is behind the photo glow, so the ripple needs its own Material.
-        Material(
-          type: MaterialType.transparency,
-          child: Column(children: [for (final product in post.taggedProducts) ItemRow(product)]),
-        ),
+        Material(type: MaterialType.transparency, child: ItemRow(product)),
       ],
     );
   }
