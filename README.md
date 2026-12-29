@@ -14,7 +14,6 @@
 
 <p align="center">
   <a href="#features">Features</a> ·
-  <a href="#how-a-sale-works">How a sale works</a> ·
   <a href="#getting-started">Getting started</a>
 </p>
 
@@ -32,21 +31,6 @@
 </p>
 
 <p align="center"><sub>Real screens of the app, filled with sample people and items.</sub></p>
-
-## How a sale works
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "For sale" as ForSale
-    [*] --> ForSale: seller lists it
-    ForSale --> Reserved: seller accepts a request
-    Reserved --> ForSale: either person cancels
-    Reserved --> Sold: seller marks it as sold
-    Sold --> [*]
-```
-
-Several people can ask for the same item. Accepting one request declines the others.
 
 ## Getting started
 
